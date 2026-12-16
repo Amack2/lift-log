@@ -185,6 +185,7 @@ main{max-width:1320px}
 .prb{box-sizing:border-box}
 .lm-lo{background:rgba(217,130,43,.28)}.lm-ok{background:rgba(46,157,91,.28)}.lm-hi{background:rgba(214,69,69,.32)}.lmk{padding:1px 6px;border-radius:6px}
 .rec .vt td.mut{font-size:12px}
+.lastt{font-size:12px;color:var(--mute);margin:2px 0 6px}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -263,7 +264,7 @@ document.addEventListener("DOMContentLoaded",async function(){document.body.appe
 "use strict";
 // RPE chart from the user's own sheet (rows RPE 5-10, columns reps 1-12), as fractions of 1RM.
 var CH={"10.0":[1,0.955,0.922,0.892,0.863,0.837,0.811,0.786,0.762,0.739,0.707,0.68],"9.5":[0.978,0.939,0.907,0.878,0.85,0.824,0.799,0.774,0.751,0.723,0.694,0.667],"9.0":[0.955,0.922,0.892,0.863,0.837,0.811,0.786,0.762,0.739,0.707,0.68,0.653],"8.5":[0.939,0.907,0.878,0.85,0.824,0.799,0.774,0.751,0.723,0.694,0.667,0.64],"8.0":[0.922,0.892,0.863,0.837,0.811,0.786,0.762,0.739,0.707,0.68,0.653,0.626],"7.5":[0.907,0.878,0.85,0.824,0.799,0.774,0.751,0.723,0.694,0.667,0.64,0.613],"7.0":[0.892,0.863,0.837,0.811,0.786,0.762,0.739,0.707,0.68,0.653,0.626,0.599],"6.5":[0.878,0.85,0.824,0.799,0.774,0.751,0.723,0.694,0.667,0.64,0.613,0.586],"6.0":[0.863,0.837,0.811,0.786,0.762,0.739,0.707,0.68,0.653,0.626,0.599,0.572],"5.5":[0.85,0.824,0.799,0.774,0.751,0.723,0.694,0.667,0.64,0.613,0.586,0.559],"5.0":[0.837,0.811,0.786,0.762,0.739,0.707,0.68,0.653,0.626,0.599,0.572,0.545]};
-var DEF={bw:220,start:"2026-12-08",bench:400,deadlift:590,squat:540,reqVel:true,active:null,tmo:{},hasVel:true,bwh:[],meas:[],prof:null};
+var DEF={unit:"lb",bw:220,start:"2026-12-08",bench:400,deadlift:590,squat:540,reqVel:true,active:null,tmo:{},hasVel:true,bwh:[],meas:[],prof:null};
 var S=Object.assign({},DEF);
 try{var LS0=JSON.parse(localStorage.getItem("ll_set")||"null");if(LS0)Object.keys(LS0).forEach(function(k){if(LS0[k]!=null)S[k]=LS0[k]})}catch(e){}
 var SESS={},PROGS={},parsed={},ACTS={},actCol=null;
@@ -274,13 +275,18 @@ var DORDER=["mon","tue","wed","thu","fri","sat","sun"],DNAME={mon:"Day 1",tue:"D
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pct(rpe,reps){if(rpe==null)return null;var r=CH[(Math.round(rpe*2)/2).toFixed(1)];return r&&reps>=1&&reps<=12?r[reps-1]:null}
 function sg(n){n=Math.round(n*10)/10;return n>0?"+"+n:n<0?"\u2212"+Math.abs(n):"0"}
-function rnd(x){return Math.round(x/5)*5}
-function rnd2(x){return Math.round(x/2.5)*2.5}
+function UL(){return S.unit==="kg"?"kg":"lb"}
+function KF(){return S.unit==="kg"?1:2.2046}
+function ML(m){return m[0]==="wt"?"Weight ("+UL()+")":m[2]==="in"?m[1]+" ("+(S.unit==="kg"?"cm":"in")+")":m[1]}
+var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function shortDate(d){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||"");return m?MN[+m[2]-1]+" "+(+m[3]):""}
+function rnd(x){var t=S.unit==="kg"?2.5:5;return Math.round(x/t)*t}
+function rnd2(x){var t=S.unit==="kg"?1.25:2.5;return Math.round(x/t)*t}
 function e1(wt,reps,rpe){var p=pct(rpe,reps);return p?Math.round(wt/p):null}
 function num(x){return x===""||x==null?null:parseFloat(x)}
 
 // ---------- program text format ----------
-var HELP="# Program name\nbase bench=400 deadlift=590 squat=540\n\n## Weeks 1-4          (or: ## Week 7)\ntm bench=405 deadlift=600     (training max for these weeks)\n### Tue Bench heavy\nBench press | 1x5@6 top + 3x5@4.5 back | lift=bench | vel\nChest-supported row | 4x10@8 | type=rpe | e1rm=150 | range=5\nBicep curl | 3x12\nLandmine press | 3x8@7 40lb\nLeg press | 3x10@8 200-240lb\n\nSets: NxR@RPE, then optional weight and top / back / set.\nlift=bench|deadlift|squat is a training-max exercise: weight comes from your RPE chart and the week's tm.\ntype=rpe is lifter's-choice weight with a suggested range around the lifter's estimated 1RM (e1rm= is the starting value, range= is the +/- percent, default 5).\nNo type: free entry, the lifter enters weight and reps.\n40lb fixes a weight. 200-240lb shows a range. vel requires bar speed.\nLines starting // are comments.";
+var HELP="# Program name\nbase bench=400 deadlift=590 squat=540\n\n## Weeks 1-4          (or: ## Week 7)\ntm bench=405 deadlift=600     (training max for these weeks)\n### Tue Bench heavy\nBench press | 1x5@6 top + 3x5@4.5 back | lift=bench | vel\nChest-supported row | 4x10@8 | type=rpe | e1rm=150 | range=5\nBicep curl | 3x12\nLandmine press | 3x8@7 40lb\nLeg press | 3x10@8 200-240lb\n\nSets: NxR@RPE, then optional weight and top / back / set.\nlift=bench|deadlift|squat is a training-max exercise: weight comes from your RPE chart and the week's tm.\ntype=rpe is lifter's-choice weight with a suggested range around the lifter's estimated 1RM (e1rm= is the starting value, range= is the +/- percent, default 5).\nNo type: free entry, the lifter enters weight and reps.\n40lb (or 40kg) fixes a weight. 200-240lb shows a range. vel requires bar speed.\nLines starting // are comments.";
 function parseProg(text){
   var P={name:"Untitled",base:{},tm:{},weeks:{},blocks:[],meta:{},errors:[]},cw=[],cd=null,lines=String(text||"").split("\n"),n;
   function err(i,m){P.errors.push("Line "+(i+1)+": "+m)}
@@ -288,6 +294,7 @@ function parseProg(text){
     var L=lines[n].trim();if(!L||L.indexOf("//")===0)continue;
     var m;
     if(m=L.match(/^#\s+(.+)$/)){P.name=m[1];continue}
+    if(m=L.match(/^cardio\s+(?:target\s*=?\s*)?(\d+)\s*(?:min(?:utes)?)?(?:\s*\/\s*week)?$/i)){P.cardioTarget=+m[1];continue}
     if(m=L.match(/^block\s+(.+?)\s*\|\s*(\d+)(?:\s*-\s*(\d+))?(?:\s*\|\s*phase\s*=\s*(hyp|str|peak))?\s*$/i)){var ba=+m[2],bb=m[3]?+m[3]:ba;if(ba<1||bb<ba||bb>52)err(n,"block week range");else{var nb={name:m[1].trim(),a:ba,b:bb};if(m[4])nb.phase=m[4].toLowerCase();P.blocks.push(nb)}continue}
     if(/^(base|tm)\s/i.test(L)){var isTm=/^tm/i.test(L),tgt=isTm?{}:P.base;
       L.replace(/^(base|tm)\s+/i,"").trim().split(/\s+/).forEach(function(t){var q=t.split("=");if(/^[\w-]+$/.test(q[0])&&parseFloat(q[1])>0)tgt[q[0]]=parseFloat(q[1]);else err(n,"bad item "+t)});
@@ -297,7 +304,7 @@ function parseProg(text){
     if(!cd){err(n,"exercise outside a day ('### Tue ...' first)");continue}
     var parts=L.split("|").map(function(s){return s.trim()});
     if(parts.length<2||!parts[0]){err(n,"need: Name | NxR@RPE");continue}
-    var opt={equip:null,group:null,pattern:null,bw:null,lift:null,type:"free",vel:false,note:"",e1rm:null,band:null,mods:[]},groups=[],bad=false;
+    var opt={equip:null,group:null,pattern:null,bw:null,lift:null,type:"free",vel:false,note:"",e1rm:null,band:null,mods:[],zone:"",hr:"",mins:null},groups=[],bad=false;
     parts.slice(2).forEach(function(o){var q;
       if(q=o.match(/^lift\s*=\s*([\w-]+)$/i)){opt.lift=q[1].toLowerCase();opt.type="tm"}
       else if(q=o.match(/^type\s*=\s*(rpe|free|tm)$/i)){if(q[1].toLowerCase()!=="tm")opt.type=q[1].toLowerCase()}
@@ -308,11 +315,15 @@ function parseProg(text){
       else if(q=o.match(/^equip\s*=\s*(.+)$/i))opt.equip=q[1].trim();
       else if(q=o.match(/^mod\s*=\s*(.+)$/i)){var mp=q[1].split(":");opt.mods.push({t:mp[0].trim(),v:(mp.slice(1).join(":")||"").trim()})}
       else if(q=o.match(/^bw(?:\s*=\s*(0|1|yes|no))?$/i))opt.bw=!(q[1]&&/^(0|no)$/i.test(q[1]));
+      else if(q=o.match(/^zone\s*=\s*(.+)$/i))opt.zone=q[1].trim();
+      else if(q=o.match(/^hr\s*=\s*(.+)$/i))opt.hr=q[1].trim();
       else if(/^vel$/i.test(o))opt.vel=true;
       else if(q=o.match(/^note\s*=\s*(.*)$/i))opt.note=q[1];
       else{err(n,"unknown option '"+o+"'");bad=true}});
-    parts[1].split("+").forEach(function(g){g=g.trim();
-      var q=g.match(/^(\d+)\s*x\s*(\d+)(?:\s*@\s*(\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*lb)?(?:\s+(top|back|set))?$/i);
+    var cm=/^(\d+)\s*min$/i.exec(parts[1]);
+    if(cm){opt.type="cardio";opt.mins=+cm[1];if(opt.mins<1||opt.mins>600){err(n,"minutes must be 1 to 600");bad=true}}
+    else parts[1].split("+").forEach(function(g){g=g.trim();
+      var q=g.match(/^(\d+)\s*x\s*(\d+)(?:\s*@\s*(\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*(?:lb|kg))?(?:\s+(top|back|set))?$/i);
       if(!q){err(n,"can't read set group '"+g+"'");bad=true;return}
       var cnt=+q[1],rp=q[3]==null?null:+q[3];
       if(cnt<1||cnt>20||+q[2]<1||+q[2]>50||(rp!=null&&(rp<5||rp>10||Math.round(rp*2)!==rp*2))){err(n,"check sets/reps/RPE in '"+g+"'");bad=true;return}
@@ -322,7 +333,7 @@ function parseProg(text){
       groups.push({n:cnt,reps:+q[2],rpe:rp,kind:(q[6]||"set").toLowerCase(),fixed:fx,lo:lo,hi:hi})});
     if(bad)continue;
     cw.forEach(function(w){var day=P.weeks[w][cd.k],c2=day.exercises.filter(function(e){return e.name===parts[0]}).length;
-      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups))};
+      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups)),mins:opt.mins,zone:opt.zone,hr:opt.hr};
       day.exercises.push(finishEx(ex,c2))})
   }
   if(!Object.keys(P.weeks).length&&!P.errors.length)P.errors.push("No weeks found. Start with '## Week 1' and '### Tue Day name'.");
@@ -335,15 +346,16 @@ function finishEx(ex,dup){
 }
 function ser(P){
   var T=["# "+P.name];
-  var bk=Object.keys(P.base).filter(function(l){return P.base[l]});if(bk.length)T.push("base "+bk.map(function(l){return l+"="+P.base[l]}).join(" "));
+  var bk=Object.keys(P.base).filter(function(l){return P.base[l]});if(bk.length)T.push("base "+bk.map(function(l){return l+"="+P.base[l]}).join(" "));if(P.cardioTarget)T.push("cardio "+P.cardioTarget+"min");
   (P.blocks||[]).slice().sort(function(x,y){return x.a-y.a}).forEach(function(b){T.push("block "+String(b.name).replace(/\|/g,"/")+" | "+b.a+(b.b>b.a?"-"+b.b:"")+(b.phase?" | phase="+b.phase:""))});
   Object.keys(P.weeks).map(Number).sort(function(a,b){return a-b}).forEach(function(w){
     T.push("","## Week "+w+(P.meta&&P.meta[w]&&P.meta[w].deload?" deload sets="+P.meta[w].sets+" load="+P.meta[w].load:""));
     var tk=Object.keys(P.tm[w]||{}).filter(function(l){return P.tm[w][l]});if(tk.length)T.push("tm "+tk.map(function(l){return l+"="+P.tm[w][l]}).join(" "));
     DORDER.forEach(function(d){var day=P.weeks[w][d];if(!day)return;T.push("### "+DNAME[d]+(day.title&&day.title!==DNAME[d]?" "+day.title:""));
       day.exercises.forEach(function(ex){
-        var gs=ex.groups.map(function(g){return g.n+"x"+g.reps+(g.rpe!=null?"@"+g.rpe:"")+(g.fixed!=null?" "+g.fixed+"lb":g.lo!=null?" "+g.lo+"-"+g.hi+"lb":"")+(g.kind!=="set"?" "+g.kind:"")}).join(" + ");
-        var line=[String(ex.name).replace(/\|/g,"/"),gs];
+        var gs=ex.groups.map(function(g){return g.n+"x"+g.reps+(g.rpe!=null?"@"+g.rpe:"")+(g.fixed!=null?" "+g.fixed+UL():g.lo!=null?" "+g.lo+"-"+g.hi+UL():"")+(g.kind!=="set"?" "+g.kind:"")}).join(" + ");
+        var line=[String(ex.name).replace(/\|/g,"/"),ex.type==="cardio"?(ex.mins||30)+"min":gs];
+        if(ex.type==="cardio"){if(ex.zone)line.push("zone="+ex.zone);if(ex.hr)line.push("hr="+ex.hr)}
         if(ex.lift)line.push("lift="+ex.lift);else if(ex.type==="rpe")line.push("type=rpe");
         if(ex.type==="rpe"&&ex.e1rm)line.push("e1rm="+ex.e1rm);
         if(ex.type==="rpe"&&ex.band)line.push("range="+ex.band);
@@ -394,12 +406,12 @@ function deloadF(P,w){var m=P.meta&&P.meta[w];return m&&m.deload?(m.load||100)/1
 function presc(P,w,ex,s){
   var bw=isBw(ex),B=bw?(S.bw||0):0,DF=deloadF(P,w);
   function add(x){return bw?x-B:x}
-  if(s.fixed!=null&&s.fixed!==0){var fx=DF!==1?rnd(s.fixed*DF):s.fixed;return{wt:fx,txt:bw?"<b>"+sg(fx)+" lb</b> added":"<b>"+fx+" lb</b>"}}
-  if(s.lo!=null){var l1=DF!==1?rnd2(s.lo*DF):s.lo,h1=DF!==1?rnd2(s.hi*DF):s.hi;return{wt:null,txt:bw?"range <b>"+sg(l1)+" to "+sg(h1)+" lb</b>":"range <b>"+l1+"-"+h1+" lb</b>"}}
+  if(s.fixed!=null&&s.fixed!==0){var fx=DF!==1?rnd(s.fixed*DF):s.fixed;return{wt:fx,txt:bw?"<b>"+sg(fx)+" "+UL()+"</b> added":"<b>"+fx+" "+UL()+"</b>"}}
+  if(s.lo!=null){var l1=DF!==1?rnd2(s.lo*DF):s.lo,h1=DF!==1?rnd2(s.hi*DF):s.hi;return{wt:null,txt:bw?"range <b>"+sg(l1)+" to "+sg(h1)+" "+UL()+"</b>":"range <b>"+l1+"-"+h1+" "+UL()+"</b>"}}
   if(ex.type==="tm"&&ex.lift){var p=pct(s.rpe,s.reps),tmv=tmFor(P,w,ex.lift);if(!p)return{wt:null,txt:""};if(!tmv)return{wt:null,txt:"set a training max"};var tot=tmv*p*DF,wt=bw?rnd(add(tot))+0:rnd(tot);
-    if(bw)return{wt:wt,txt:wt>0?"<b>"+sg(wt)+" lb</b> added (total "+rnd(tot)+" with bodyweight)":wt<0?"<b>"+sg(wt)+" lb</b> assisted (total "+rnd(tot)+" with bodyweight)":"bodyweight only"};
-    return{wt:wt,txt:"about <b>"+wt+" lb</b>"}}
-  if(ex.type==="rpe"){var est=estE1(ex),p2=pct(s.rpe,s.reps);if(est&&p2){var c=est*p2*DF,b2=(ex.band||5)/100,lo=rnd2(add(c*(1-b2))),hi=rnd2(add(c*(1+b2)));return{wt:null,txt:bw?"suggested <b>"+sg(lo)+" to "+sg(hi)+" lb</b> added or removed":"suggested <b>"+lo+"-"+hi+" lb</b>"}}return{wt:null,txt:"your choice (no 1RM estimate yet)"}}
+    if(bw)return{wt:wt,txt:wt>0?"<b>"+sg(wt)+" "+UL()+"</b> added (total "+rnd(tot)+" with bodyweight)":wt<0?"<b>"+sg(wt)+" "+UL()+"</b> assisted (total "+rnd(tot)+" with bodyweight)":"bodyweight only"};
+    return{wt:wt,txt:"about <b>"+wt+" "+UL()+"</b>"}}
+  if(ex.type==="rpe"){var est=estE1(ex),p2=pct(s.rpe,s.reps);if(est&&p2){var c=est*p2*DF,b2=(ex.band||5)/100,lo=rnd2(add(c*(1-b2))),hi=rnd2(add(c*(1+b2)));return{wt:null,txt:bw?"suggested <b>"+sg(lo)+" to "+sg(hi)+" "+UL()+"</b> added or removed":"suggested <b>"+lo+"-"+hi+" "+UL()+"</b>"}}return{wt:null,txt:"your choice (no 1RM estimate yet)"}}
   return{wt:null,txt:bw?"add weight, or remove it for assist (0 = bodyweight)":"lifter's choice"};
 }
 
@@ -410,7 +422,7 @@ function curWeek(P){var a=new Date(S.start+"T00:00:00"),b=new Date();var w=Math.
 function sid(w,d){return S.active+"_w"+(w<10?"0":"")+w+d}
 function sess(w,d){return SESS[sid(w,d)]||null}
 function setKey(ex,i){return ex.id+"-"+i}
-function totalSets(P,w,d){var n=0;exs(P,w,d).forEach(function(e){n+=e.sets.length});return n}
+function totalSets(P,w,d){var n=0;exs(P,w,d).forEach(function(e){n+=e.type==="cardio"?1:e.sets.length});return n}
 function doneSets(w,d){var s=sess(w,d);return s&&s.sets?Object.keys(s.sets).length:0}
 function isFin(w,d){var s=sess(w,d);return !!(s&&s.fin)}
 
@@ -439,9 +451,9 @@ function lastWeigh(){var a=S.bwh||[];return a.length?a[a.length-1]:null}
 function weighStale(){var l=lastWeigh();if(!l)return true;return (new Date(ymd(new Date())+"T00:00:00")-new Date(l.d+"T00:00:00"))/86400000>=7}
 function recordWeigh(v){var t=ymd(new Date());S.bwh=(S.bwh||[]).filter(function(x){return x.d!==t}).concat([{d:t,w:v}]).slice(-60);S.bw=v;saveSettings()}
 function weighCard(){var l=lastWeigh(),st=weighStale();
-  return'<section class="'+(st?"banner":"card")+'" style="margin:8px 0"><div class="row2"><div style="flex:1"><b>'+(st?"Weigh in this week":"Bodyweight")+'</b><div class="note" style="margin:0">'+(st?"Enter your bodyweight at least once a week. Pull-up, chin-up and dip weights depend on it.":"Last weighed "+esc(l.d)+": "+esc(l.w)+" lb. Update any time.")+(st&&l?" Last: "+esc(l.w)+" lb on "+esc(l.d)+".":"")+'</div></div><input type="number" inputmode="decimal" id="wi_in" style="width:90px;padding:8px;border:1px solid var(--line);border-radius:8px" placeholder="'+esc(S.bw)+'"><button class="btn" data-act="weigh">Save</button></div></section>'}
+  return'<section class="'+(st?"banner":"card")+'" style="margin:8px 0"><div class="row2"><div style="flex:1"><b>'+(st?"Weigh in this week":"Bodyweight")+'</b><div class="note" style="margin:0">'+(st?"Enter your bodyweight at least once a week. Pull-up, chin-up and dip weights depend on it.":"Last weighed "+esc(l.d)+": "+esc(l.w)+" "+UL()+". Update any time.")+(st&&l?" Last: "+esc(l.w)+" "+UL()+" on "+esc(l.d)+".":"")+'</div></div><input type="number" inputmode="decimal" id="wi_in" style="width:90px;padding:8px;border:1px solid var(--line);border-radius:8px" placeholder="'+esc(S.bw)+'"><button class="btn" data-act="weigh">Save</button></div></section>'}
 function saveSettings(){
-  try{localStorage.setItem("ll_set",JSON.stringify({prof:S.prof,bw:S.bw,bench:S.bench,squat:S.squat,deadlift:S.deadlift,meas:S.meas,bwh:S.bwh}))}catch(e){}
+  try{localStorage.setItem("ll_set",JSON.stringify({unit:S.unit,prof:S.prof,bw:S.bw,bench:S.bench,squat:S.squat,deadlift:S.deadlift,meas:S.meas,bwh:S.bwh}))}catch(e){}
   if(!dbOK||!profileRef)return;
   var body=JSON.parse(JSON.stringify(S));
   safeWrite("profile",function(){return profileRef.set(body)});
@@ -474,17 +486,30 @@ function render(){
   var mm=document.querySelector("main");if(mm)mm.style.maxWidth=(ui.tab==="prog"&&ui.multi&&ui.sel&&ui.sel.length>1)?"none":"";
   if(ui.tab==="today")renderToday();else if(ui.tab==="prog")renderProg();else if(ui.tab==="rec")renderRecords();else if(ui.tab==="prof")renderProfile();else if(ui.tab==="hist")renderHist();else renderOther();
 }
+function lastSet(ex,i,w,d){
+  var nm=dispName(ex),cur=sid(w,d),best=null;
+  Object.keys(SESS).forEach(function(id){if(id===cur)return;var ss=SESS[id];if(!ss||!ss.sets)return;
+    Object.keys(ss.sets).forEach(function(k){var x=ss.sets[k];if(!x||x.skip||!(+x.reps>0)||(x.exm||x.ex)!==nm)return;
+      var at=x.at||((ss.date||"")+"T00:00:00");if(!best||at>best.at)best={at:at,sid:id,x:x}})});
+  if(!best)return null;
+  var s2=SESS[best.sid],pick=null;
+  Object.keys(s2.sets).forEach(function(k){var x=s2.sets[k];if(x&&!x.skip&&+x.reps>0&&(x.exm||x.ex)===nm&&x.n===i+1)pick=x});
+  return{x:pick||best.x,date:s2.date||""}}
+function lastHTML(ex,i,w,d){
+  var o=lastSet(ex,i,w,d);if(!o)return"";var x=o.x;
+  var wt=x.bw!=null?(+x.wt===0?"bodyweight":sg(+x.wt)+" "+UL()+" added"):x.wt+" "+UL();
+  return'<div class="lastt">Last time: '+esc(wt)+' x '+esc(x.reps)+(x.rpe!=null?' @ '+esc(x.rpe):'')+(o.date?' · '+esc(shortDate(o.date)):'')+'</div>'}
 function rowHTML(P,w,d,ex,i){
   var s=ex.sets[i],k=setKey(ex,i),st=sess(w,d),L=st&&st.sets&&st.sets[k];
   var needV=ex.vel&&S.reqVel&&hasVel(),needR=s.rpe!=null,pr=presc(P,w,ex,s);
   var pres='<span class="tag">'+esc(s.k)+" "+(i+1)+'</span><b>'+s.reps+' rep'+(s.reps>1?"s":"")+(needR?' @ RPE '+s.rpe:"")+'</b>'+(pr.txt?' &rarr; '+pr.txt:"")+(L?'':prHint(P,ex,s,pr));
   if(L){
     if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
-    return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' lb x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' lb x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+'</div>';
+    return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' '+UL()+' x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' '+UL()+' x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+'</div>';
   }
-  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'"><div class="pres">'+pres+'</div>'+
+  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'"><div class="pres">'+pres+'</div>'+lastHTML(ex,i,w,d)+
   '<div class="grid">'+
-  '<div><label>'+(isBw(ex)?"+/\u2212 lb":"Weight lb")+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
+  '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
   '<div><label>RPE'+(needR?"":" (opt)")+'</label><input inputmode="decimal" data-f="rpe" placeholder="'+(s.rpe!=null?s.rpe:"")+'"></div>'+
   (hasVel()?'<div><label>m/s'+(needV?"":" (opt)")+'</label><input inputmode="decimal" data-f="vel" placeholder="'+(needV?"req":"")+'"></div>':'')+
@@ -495,7 +520,7 @@ function tmBar(P,w){
   var used={},order=[],BWK={};Object.keys(P.weeks[w]||{}).forEach(function(d){P.weeks[w][d].exercises.forEach(function(e){if(e.type==="tm"&&e.lift&&!used[e.lift]){used[e.lift]=fullName(e);order.push(e.lift);BWK[e.lift]=isBw(e)}})});
   if(!order.length)return"";
   var h='<section class="card"><h3>Training max, '+esc(wlabel(P,w))+'</h3><p class="note">Weights for sets you have not logged yet are based on these. Clear a box to go back to your coach\'s number.</p><div class="tmrow">';
-  order.forEach(function(l){var ov=S.tmo&&S.tmo[S.active]&&S.tmo[S.active][w]&&S.tmo[S.active][w][l];h+='<label class="f"><span>'+esc(used[l])+(BWK[l]?' (lb, total)':' (lb)')+(ov?" · edited":"")+'</span><input type="number" inputmode="decimal" data-tm="'+esc(l)+'" value="'+tmFor(P,w,l)+'"></label>'});
+  order.forEach(function(l){var ov=S.tmo&&S.tmo[S.active]&&S.tmo[S.active][w]&&S.tmo[S.active][w][l];h+='<label class="f"><span>'+esc(used[l])+(BWK[l]?' ('+UL()+', total)':' ('+UL()+')')+(ov?" · edited":"")+'</span><input type="number" inputmode="decimal" data-tm="'+esc(l)+'" value="'+tmFor(P,w,l)+'"></label>'});
   return h+'</div></section>';
 }
 function renderToday(){
@@ -521,8 +546,9 @@ function renderToday(){
   h+='<p class="note"><b>'+esc(dd.t)+'</b> · '+doneSets(w,d)+' of '+totalSets(P,w,d)+' sets logged</p><p class="note">On target? Just tap Log. Type only what was different.</p>';
   h+='<div class="exgrid">';
   exs(P,w,d).forEach(function(ex){
+    if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex);return}
     h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+
-      '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 lb":"Weight lb")+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
+      '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+='</section>';
   });
@@ -533,8 +559,32 @@ function renderToday(){
   h+=todaySettings();
   main.innerHTML=h;validateAll();
 }
+function DU(){return S.unit==="kg"?"km":"mi"}
+function cardioRow(P,w,d,ex){
+  var k=setKey(ex,0),st=sess(w,d),L=st&&st.sets&&st.sets[k];
+  var tg='<span class="tag">Cardio</span><b>'+esc(ex.mins||"")+' min</b>'+(ex.zone?' · zone '+esc(ex.zone):'')+(ex.hr?' · HR '+esc(ex.hr):'');
+  if(L){
+    if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+tg+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
+    return'<div class="set" data-k="'+k+'"><div class="pres">'+tg+'</div><div class="logged"><span><span class="m">'+esc(L.min)+' min</span>'+(L.dist!=null?' · '+esc(L.dist)+' '+DU():'')+(L.hr!=null?' · HR '+esc(L.hr):'')+(L.rpe!=null?' · effort '+esc(L.rpe):'')+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>'}
+  return'<div class="set" data-k="'+k+'"><div class="pres">'+tg+'</div><div class="grid">'+
+  '<div><label>Minutes</label><input inputmode="decimal" data-f="min" placeholder="'+esc(ex.mins||"")+'"></div>'+
+  '<div><label>Dist ('+DU()+')</label><input inputmode="decimal" data-f="dist"></div>'+
+  '<div><label>Avg HR</label><input inputmode="numeric" data-f="hr"></div>'+
+  '<div><label>Effort 1-10</label><input inputmode="decimal" data-f="eff"></div>'+
+  '<button class="go" data-act="logc" data-k="'+k+'">Log</button></div><button class="link skp" data-act="skipo" data-k="'+k+'">Skip</button></div>'}
+function cardioHTML(P,w,d,ex){return'<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':'')+'</div><div class="sh"><span>Target</span><div class="shg"><span>Min</span><span>Dist</span><span>HR</span><span>Effort</span><span></span></div><span></span></div>'+cardioRow(P,w,d,ex)+'</section>'}
+function logCardio(k,el){
+  var o=exOf(k);if(!o||!el)return;
+  var g=function(f){return el.querySelector('[data-f="'+f+'"]').value.trim()};
+  var mins=parseFloat(g("min")||o.ex.mins),dist=g("dist")===""?null:parseFloat(g("dist")),hr=g("hr")===""?null:parseFloat(g("hr")),eff=g("eff")===""?null:parseFloat(g("eff"));
+  var bad={min:!(mins>0&&mins<=600),dist:dist!=null&&!(dist>0&&dist<1000),hr:hr!=null&&!(hr>=30&&hr<=240),eff:eff!=null&&!(eff>=1&&eff<=10&&Math.round(eff*2)===eff*2)};
+  var any=false;["min","dist","hr","eff"].forEach(function(f){el.querySelector('[data-f="'+f+'"]').classList.toggle("bad",bad[f]);if(bad[f])any=true});
+  if(any)return;
+  var st=ensure(ui.week,ui.day);
+  st.sets[k]={ex:fullName(o.ex),exm:dispName(o.ex),cardio:true,kind:"Cardio",n:1,min:mins,dist:dist,hr:hr,rpe:eff,at:new Date().toISOString()};
+  saveSess(ui.week,ui.day);lastLog=Date.now();rerenderRow(k);refreshCounts()}
 function hasVel(){return S.hasVel!==false}
-function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
+function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label><label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
 function pickDay(dl){
   if(!dl.length)return null;
   var a=new Date(S.start+"T00:00:00"),n=Math.floor((new Date()-a)/86400000),t=DORDER[((n%7)+7)%7];
@@ -544,6 +594,7 @@ function pickDay(dl){
 function rerenderRow(k){
   var el=main.querySelector('.set[data-k="'+k+'"]');if(!el)return;
   var P=activeP(),list=exs(P,ui.week,ui.day);
+  for(var c=0;c<list.length;c++)if(list[c].type==="cardio"&&setKey(list[c],0)===k){var t0=document.createElement("div");t0.innerHTML=cardioRow(P,ui.week,ui.day,list[c]);el.replaceWith(t0.firstChild);return}
   for(var a=0;a<list.length;a++)for(var i=0;i<list[a].sets.length;i++)if(setKey(list[a],i)===k){
     var t=document.createElement("div");t.innerHTML=rowHTML(P,ui.week,ui.day,list[a],i);el.replaceWith(t.firstChild);validateAll();return}
 }
@@ -584,7 +635,7 @@ function formHTML(){
   var D=ui.D,ws=Object.keys(D.weeks).map(Number).sort(function(a,b){return a-b});
   if(!ws.length){D.weeks[1]={};ws=[1]}
   if(ws.indexOf(ui.bw)<0)ui.bw=ws[0];
-  var w=ui.bw,day=D.weeks[w],h='<div class="row2" style="gap:12px"><label class="f" style="flex:2"><span>Program name</span>'+inp(D.name,'data-fld="name"')+'</label><label class="f" style="flex:1"><span>Athlete bodyweight (lb)</span>'+inp(S.bw,'data-fld="bw"',"number")+'</label></div>';
+  var w=ui.bw,day=D.weeks[w],h='<div class="row2" style="gap:12px"><label class="f" style="flex:2"><span>Program name</span>'+inp(D.name,'data-fld="name"')+'</label><label class="f" style="flex:1"><span>Athlete bodyweight ('+UL()+')</span>'+inp(S.bw,'data-fld="bw"',"number")+'</label><label class="f" style="flex:1"><span>Cardio target (min/week)</span>'+inp(D.cardioTarget||"",'data-fld="ctarget" placeholder="none"',"number")+'</label></div>';
   D.blocks=D.blocks||[];var grp=[],lastB=undefined;ws.forEach(function(x){var b=blockOf(D,x);if(!grp.length||b!==lastB){grp.push({b:b,w:[]});lastB=b}grp[grp.length-1].w.push(x)});
   h+='<div class="bgrps">';grp.forEach(function(g){h+='<div class="bgrp">'+(D.blocks.length?'<div class="bl">'+(g.b?esc(g.b.name)+' · '+(g.b.b-g.b.a+1)+' week'+(g.b.b>g.b.a?'s':''):'No block')+'</div>':'')+'<div class="days">'+g.w.map(function(x){return'<button class="chip'+(shownWeeks(D,ws).indexOf(x)>=0?" on":"")+'" data-act="fwk" data-v="'+x+'">Wk '+wnum(D,x)+(D.meta&&D.meta[x]&&D.meta[x].deload?' · deload':'')+'</button>'}).join("")+'</div>'+(g.w.indexOf(w)>=0?'<div class="days bact"><button class="chip" data-act="faddw" title="Adds a copy of this week right after it">+ Week</button><button class="chip" data-act="faddd" data-v="'+g.w[g.w.length-1]+'" title="Adds a deload week after the last week of this block">+ Deload week</button>'+(ws.length>1?'<button class="link" data-act="fdelw">Delete week</button>':"")+(g.b?sel([["","Phase…"],["hyp","Hypertrophy"],["str","Strength"],["peak","Peaking"]],g.b.phase||"",'data-fld="bphase" title="Block phase, used for volume landmarks"'):"")+'</div>':'')+'</div>'});
   h+='<button class="chip bnew" data-act="fnewb">+ New block</button></div>';
@@ -609,7 +660,7 @@ function weekColHTML(D,w){
   if(dm&&dm.deload)h+='<section class="card dl"><b>Deload week</b> <span class="note">based on '+(pw?esc(wlabel(D,pw)):"?")+'</span><div class="row2" style="gap:10px;align-items:flex-end"><label class="f"><span>Sets (% of week before)</span>'+inp(dm.sets,'data-fld="dlsets"',"number")+'</label><label class="f"><span>Weight (% of week before)</span>'+inp(dm.load,'data-fld="dlload"',"number")+'</label>'+(pw?'<button class="link" data-act="fdlre">Re-apply sets from '+esc(wlabel(D,pw))+'</button>':'')+'<button class="link" data-act="fdloff">Make this a normal week</button></div><p class="note">Sets are cut to the percentage above (at least 1 per set group). The weight percentage is applied to every weight this week, so the lifter sees the lighter numbers automatically. Changing the sets percentage rebuilds this week from '+(pw?esc(wlabel(D,pw)):"the week before")+'.</p></section>';
   h+='<div class="card" style="background:var(--bg)"><b>'+esc(wlabel(D,w))+' training max (lb)</b>';
   if(!uk.length)h+='<p class="note">Add an exercise with auto weight (Training max) and its training max line appears here.</p>';
-  else{h+='<div class="tmrow">';uk.forEach(function(u){h+='<label class="f"><span>'+esc(u.label)+'</span>'+inp(D.tm[w]&&D.tm[w][u.key]||"",'data-fld="tm" step="2.5" data-l="'+esc(u.key)+'" placeholder="'+(D.base[u.key]||S[u.key]||"lb")+'"',"number")+'</label>'});h+='</div><p class="note">Blank carries the previous week\'s number forward.</p>'}
+  else{h+='<div class="tmrow">';uk.forEach(function(u){h+='<label class="f"><span>'+esc(u.label)+'</span>'+inp(D.tm[w]&&D.tm[w][u.key]||"",'data-fld="tm" step="2.5" data-l="'+esc(u.key)+'" placeholder="'+(D.base[u.key]||S[u.key]||UL())+'"',"number")+'</label>'});h+='</div><p class="note">Blank carries the previous week\'s number forward.</p>'}
   h+='</div>';
   h+='<div class="days" style="margin:8px 0"><button class="chip" data-act="fcolall">▾ Minimize all exercises</button><button class="chip" data-act="fexpall">▸ Expand all exercises</button></div>';
   h+='<div class="wk">';
@@ -621,7 +672,7 @@ function weekColHTML(D,w){
     var prevC=false;
     X.exercises.forEach(function(ex,ei){
       var p='data-d="'+d+'" data-e="'+ei+'"';
-      if(ex._c){if(!prevC)h+='<div class="xt xh"><span></span><span></span><span>Exercise</span><span>Weight</span><span>Sets</span><span>Reps</span><span>RPE</span><span>Type</span><span></span></div>';prevC=true;
+      if(ex._c&&ex.type!=="cardio"){if(!prevC)h+='<div class="xt xh"><span></span><span></span><span>Exercise</span><span>Weight</span><span>Sets</span><span>Reps</span><span>RPE</span><span>Type</span><span></span></div>';prevC=true;
         h+='<div class="exc exs" data-exd="'+d+'" data-exi="'+ei+'">';
         ex.groups.forEach(function(g,gi){var wt=presc(D,w,ex,g).txt.replace(/<[^>]+>/g,"").replace("about ","~").replace(/^lifter's choice$|^add weight.*$|^your choice.*$/,"");
           h+='<div class="xt">'+(gi===0?'<span class="dh" draggable="true" title="Drag to reorder or move to another day">⠿</span><button class="link tg" data-act="ftog" '+p+' title="Expand">▸</button><b class="xn">'+esc(fullName(ex)?dispName(ex):"New exercise")+'</b>':'<span></span><span></span><span></span>')
@@ -630,7 +681,8 @@ function weekColHTML(D,w){
         h+='</div>';return}
       prevC=false;
       h+='<div class="exc" data-exd="'+d+'" data-exi="'+ei+'"><div class="row2"><span class="dh" draggable="true" title="Drag to reorder or move to another day">⠿</span><button class="link tg" data-act="ftog" '+p+' title="Minimize">▾</button>'+inp(ex.name,'data-fld="ename" autocomplete="off" '+p+' placeholder="Exercise name (type to search)"')+'</div>';
-      h+='<div class="grid2">'+sel([["","Equipment…"]].concat(EQUIP.map(function(q){return[q,q]})),ex.equip||"",'data-fld="eequip" title="Equipment" '+p)+sel([["free","Free entry"],["tm","Training max"],["rpe","Pure RPE"]],ex.lift?"tm":ex.type,'data-fld="etype" '+p);
+      h+='<div class="grid2">'+sel([["","Equipment…"]].concat(EQUIP.map(function(q){return[q,q]})),ex.equip||"",'data-fld="eequip" title="Equipment" '+p)+sel([["free","Free entry"],["tm","Training max"],["rpe","Pure RPE"],["cardio","Cardio"]],ex.lift?"tm":ex.type,'data-fld="etype" '+p);
+      if(ex.type==="cardio"){h+='<label class="f"><span>Minutes</span>'+inp(ex.mins,'data-fld="emins" '+p+' placeholder="minutes"',"number")+'</label><label class="f"><span>Zone</span>'+inp(ex.zone,'data-fld="ezone" '+p+' placeholder="e.g. 2"')+'</label><label class="f"><span>Heart rate</span>'+inp(ex.hr,'data-fld="ehr" '+p+' placeholder="e.g. 130-145"')+'</label></div><div class="row2"><span class="note">The lifter logs minutes, distance, heart rate and effort.</span><span><button class="link" data-act="fdup" data-d="'+d+'" data-e="'+ei+'">duplicate</button> <select data-fld="emove" '+p+' title="Move to another day" style="font-size:12px;padding:2px"><option value="">move to…</option>'+DORDER.map(function(k){return'<option value="'+k+'">'+DNAME[k]+'</option>'}).join("")+'</select> <button class="link" data-act="fup" data-d="'+d+'" data-e="'+ei+'">up</button> <button class="link" data-act="fdn" data-d="'+d+'" data-e="'+ei+'">down</button> <button class="link" data-act="fdelex" data-d="'+d+'" data-e="'+ei+'">remove</button></span></div>'+inp(ex.note,'data-fld="enote" '+p+' placeholder="Note for the lifter"')+'</div>';return}
       if(ex.lift||ex.type==="tm"){var ks=allKeys(D);if(ks.indexOf(ex.lift)<0)ks.push(ex.lift);h+=sel(ks.map(function(k){return[k,k===ex.lift&&k===slug(fullName(ex))?"own training max":"shares: "+k]}),ex.lift,'data-fld="elift" '+p)}
       if(ex.type==="rpe")h+=inp(ex.e1rm,'data-fld="ee1" step="2.5" '+p+' placeholder="start 1RM"',"number")+inp(ex.band,'data-fld="eband" '+p+' placeholder="range % (5)"',"number");
       var gl=GROUPS.slice();if(gl.indexOf(groupOf(ex))<0)gl.push(groupOf(ex));
@@ -640,10 +692,10 @@ function weekColHTML(D,w){
       ex.groups.forEach(function(g,gi){
         var q=p+' data-g="'+gi+'"',mode=g.fixed!=null?"fixed":g.lo!=null?"range":"auto";
         var wcell;
-        if(mode==="fixed")wcell=inp(g.fixed,'data-fld="gfixed" step="2.5" '+q+' placeholder="lb"',"number");
+        if(mode==="fixed")wcell=inp(g.fixed,'data-fld="gfixed" step="2.5" '+q+' placeholder="'+UL()+'"',"number");
         else if(mode==="range")wcell='<span class="rg">'+inp(g.lo,'data-fld="glo" '+q+' placeholder="low"',"number")+inp(g.hi,'data-fld="ghi" '+q+' placeholder="high"',"number")+'</span>';
         else wcell='<b class="wv">'+presc(D,w,ex,g).txt.replace(/<[^>]+>/g,"").replace("about ","~")+'</b>';
-        h+='<div class="grp" data-d="'+d+'" data-e="'+ei+'" data-g="'+gi+'"><div>'+wcell+sel([["auto",ex.type==="free"&&!ex.lift?"lifter's weight":"auto weight"],["fixed","fixed lb"],["range","range lb"]],mode,'data-fld="gmode" '+q)+'</div>'
+        h+='<div class="grp" data-d="'+d+'" data-e="'+ei+'" data-g="'+gi+'"><div>'+wcell+sel([["auto",ex.type==="free"&&!ex.lift?"lifter's weight":"auto weight"],["fixed","fixed "+UL()],["range","range "+UL()]],mode,'data-fld="gmode" '+q)+'</div>'
           +inp(g.n,'data-fld="gn" '+q+' title="sets"',"number")+inp(g.reps,'data-fld="greps" '+q+' title="reps"',"number")+inp(g.rpe,'data-fld="grpe" '+q+' step="0.5" min="5" max="10" placeholder="-" title="RPE (halves ok)"',"number")
           +sel([["set","set"],["top","top"],["back","back-off"]],g.kind,'data-fld="gkind" '+q)
           +(ex.groups.length>1?'<button class="link" data-act="fdelg" data-d="'+d+'" data-e="'+ei+'" data-g="'+gi+'">&times;</button>':"<span></span>")+'</div>';
@@ -655,7 +707,7 @@ function weekColHTML(D,w){
       h+=sel([["","+ Modifier…"]].concat(MODS.map(function(q){return[q[0],q[0]]})),"",'data-fld="emodadd" '+p)+inp("",'data-fld="emodnew" '+p+' placeholder="or type your own, Enter"')+'</div>';
       h+=inp(ex.note,'data-fld="enote" '+p+' placeholder="Note for the lifter"')+'</div>';
     });
-    h+='<button class="btn" data-act="faddex" data-d="'+d+'">+ Exercise</button></div>';
+    h+='<button class="btn" data-act="faddex" data-d="'+d+'">+ Exercise</button> <button class="btn" data-act="faddcardio" data-d="'+d+'">+ Cardio</button></div>';
   });
   return h+'</div>';
 }
@@ -729,6 +781,7 @@ function weekEquip(D,w,d,skip){var nm=String(skip.name||"").trim().toLowerCase()
 function newEx(){return{name:"",equip:null,pattern:null,bw:null,group:null,type:"free",lift:null,vel:false,note:"",e1rm:null,band:null,mods:[],groups:[{n:3,reps:10,rpe:null,kind:"set",fixed:null,lo:null,hi:null}]}}
 function formField(t){
   var D=ui.D,f=t.dataset.fld,d=t.dataset.d,w=ui.bw,ex=null,g=null;
+  if(f==="ctarget"){var cv0=parseInt(t.value,10);D.cardioTarget=cv0>0&&cv0<3000?cv0:0;return}
   if(f==="name"){D.name=t.value.trim()||"Untitled";return}
   if(f==="recph"){ui.recPh=t.value;refreshRec();return}
   if(f==="bphase"){var bk=blockOf(D,w);if(bk){if(t.value)bk.phase=t.value;else delete bk.phase}refreshRec();return}
@@ -753,8 +806,11 @@ function formField(t){
     else if(f==="ename"&&old&&ex.lift&&ex.lift!==slug(oldF)&&nf&&nf!==oldF){ex.lift=keyForName(D,nf,ex)||slug(nf);ex.type="tm"}
     else if(f==="ename"&&!old&&ex.type==="free"&&((kn&&kn.tm)||keyForName(D,nf,ex))){ex.type="tm";ex.lift=keyForName(D,nf,ex)||slug(nf);ex.groups.forEach(function(x){if(x.rpe==null)x.rpe=7})}
     rerender=true}
-  else if(f==="etype"){var v2=t.value;if(v2==="tm"){ex.type="tm";ex.lift=ex.lift||keyForName(D,fullName(ex),ex)||slug(fullName(ex)||"lift");ex.groups.forEach(function(x){if(x.rpe==null)x.rpe=7})}else{ex.lift=null;ex.type=v2;if(v2==="rpe")ex.groups.forEach(function(x){if(x.rpe==null)x.rpe=8})}rerender=true}
+  else if(f==="etype"){var v2=t.value;if(ex.type==="cardio"&&v2!=="cardio")ex.groups=[{n:3,reps:10,rpe:null,kind:"set",fixed:null,lo:null,hi:null}];if(v2==="cardio"){ex.lift=null;ex.type="cardio";ex.mins=ex.mins||30;ex.zone=ex.zone||"";ex.hr=ex.hr||"";ex.groups=[]}else if(v2==="tm"){ex.type="tm";ex.lift=ex.lift||keyForName(D,fullName(ex),ex)||slug(fullName(ex)||"lift");ex.groups.forEach(function(x){if(x.rpe==null)x.rpe=7})}else{ex.lift=null;ex.type=v2;if(v2==="rpe")ex.groups.forEach(function(x){if(x.rpe==null)x.rpe=8})}rerender=true}
   else if(f==="emove"){if(t.value){moveEx(d,+t.dataset.e,t.value,null)}return}
+  else if(f==="emins")ex.mins=Math.max(1,Math.min(600,parseInt(t.value,10)||1));
+  else if(f==="ezone")ex.zone=t.value.trim();
+  else if(f==="ehr")ex.hr=t.value.trim();
   else if(f==="egroup")ex.group=t.value;
   else if(f==="epattern"){ex.pattern=t.value||"None"}
   else if(f==="ebw"){ex.bw=t.checked;rerender=true}
@@ -810,6 +866,7 @@ function formAction(a,t){
   else if(a==="frest")D.weeks[w][d]={title:"Rest",exercises:[]};
   else if(a==="fdelday")delete D.weeks[w][d];
   else if(a==="faddex")D.weeks[w][d].exercises.push(newEx());
+  else if(a==="faddcardio")D.weeks[w][d].exercises.push({name:"Incline walk",equip:null,pattern:null,bw:null,group:null,type:"cardio",lift:null,vel:false,note:"",e1rm:null,band:null,mods:[],groups:[],mins:30,zone:"2",hr:""});
   else if(a==="fdelex")D.weeks[w][d].exercises.splice(e,1);
   else if(a==="fdelmod"){D.weeks[w][d].exercises[e].mods.splice(+t.dataset.m,1)}
   else if(a==="ftog"){var xe=D.weeks[w][d].exercises[e];xe._c=!xe._c}
@@ -854,21 +911,40 @@ function weeklyStats(){
   return{e:e,v:v};
 }
 function toPts(o){return Object.keys(o).map(Number).sort(function(a,b){return a-b}).map(function(w){return[w,o[w]]})}
+function wkMon(d){var x=new Date(d+"T00:00:00"),k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return ymd(x)}
+var CARDIO_T={Run:1,Bike:1,Swim:1,Walk:1,Hike:1,Row:1,Elliptical:1,Stairs:1};
+function cardioWeeks(){var m={};
+  Object.keys(SESS).forEach(function(id){var ss=SESS[id];Object.keys(ss.sets||{}).forEach(function(k){var x=ss.sets[k];if(x&&x.cardio&&!x.skip&&+x.min>0&&ss.date){var w=wkMon(ss.date);m[w]=(m[w]||0)+ +x.min}})});
+  Object.keys(ACTS).forEach(function(id){var a=ACTS[id];if(CARDIO_T[a.type]&&a.date&&+a.min>0){var w=wkMon(a.date);m[w]=(m[w]||0)+ +a.min}});
+  return m}
+function cardioTarget(){var P=activeP();return(P&&P.cardioTarget)||S.cardioTarget||0}
+function cardioCard(){
+  var m=cardioWeeks(),cur=wkMon(ymd(new Date())),keys=[],x=new Date(cur+"T00:00:00");
+  for(var i=7;i>=0;i--){var d=new Date(x);d.setDate(d.getDate()-7*i);keys.push(ymd(d))}
+  var tg=cardioTarget(),pts=keys.map(function(k){return[k,Math.round(m[k]||0)]}),mx=Math.max(tg,30,Math.max.apply(null,pts.map(function(p){return p[1]})));
+  var W=320,H=130,L=36,R=8,T=8,B=22,n=pts.length,bw=Math.min(26,(W-L-R)/n*0.7),y=function(v){return T+(1-v/mx)*(H-T-B)};
+  var o='<svg class="svgc" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cardio minutes per week">';
+  for(var g=0;g<=2;g++){var v=mx*g/2;o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--mute)">'+Math.round(v)+'</text>'}
+  pts.forEach(function(p,i){var cx=L+(i+0.5)*(W-L-R)/n,hh=H-B-y(p[1]);o+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(p[1]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,hh).toFixed(1)+'" rx="2" fill="var(--ok)"/><text x="'+cx.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="9" fill="var(--mute)">'+(i===n-1?"now":shortDate(p[0]).replace(" ",""))+'</text>'});
+  if(tg)o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(tg)+'" y2="'+y(tg)+'" stroke="var(--warn)" stroke-dasharray="4 3"/>';
+  o+='</svg>';var now=pts[n-1][1];
+  return'<section class="card"><h3>Cardio minutes per week</h3><p class="note">Program cardio plus runs, bikes, swims, walks, hikes, rows, elliptical and stairs from the Other tab. This week: <b>'+now+' min</b>'+(tg?' of '+tg+' (dashed line)':'')+'. '+(tg?'':'Set a target in Settings or in the program builder. ')+'</p>'+o+'</section>'}
 function renderHist(){
   var ids=Object.keys(SESS).sort().reverse(),h="",ws=weeklyStats();
   h+='<section class="card"><h3>Estimated 1RM per week</h3><p class="note">Best set each week for the active program, from your RPE chart.</p><div class="leg"><span><i style="background:var(--acc)"></i>Bench</span><span><i style="background:var(--ok)"></i>Deadlift</span><span><i style="background:var(--warn)"></i>Squat</span></div>'+svgLine(["bench","deadlift","squat"].map(function(l){return{name:l,color:LC[l],pts:toPts(ws.e[l])}}).filter(function(s){return s.pts.length}))+'</section>';
-  h+='<section class="card"><h3>Weekly volume per lift</h3><p class="note">Weight x reps in lb, for lifts tagged bench, deadlift or squat in the program.</p>';
+  h+='<section class="card"><h3>Weekly volume per lift</h3><p class="note">Weight x reps in your unit, for lifts tagged bench, deadlift or squat in the program.</p>';
   ["bench","deadlift","squat"].forEach(function(l){h+='<div class="sub" style="margin-top:6px"><b>'+l.charAt(0).toUpperCase()+l.slice(1)+'</b></div>'+svgBars(toPts(ws.v[l]),LC[l])});
   h+='</section>';
+  h+=cardioCard();
   h+='<section class="card"><h3>Sessions</h3>';
 
   if(!ids.length)h+='<p class="note">Nothing logged yet.</p>';
   ids.forEach(function(id){var s=SESS[id];h+='<p class="note"><b>'+esc(s.progName||"")+' week '+esc(s.week)+" "+esc(s.day)+'</b> · '+esc(s.date||"")+' · '+Object.keys(s.sets||{}).length+' sets'+(s.fin?" · finished":"")+'</p>'});
-  h+='</section><section class="card"><h3>Export</h3><p class="note">One row per set, ready for Google Sheets.</p><button class="btn" data-act="exp">Download CSV</button> <button class="btn" data-act="show">Show CSV to copy</button><div id="csvbox"></div></section>';
+  h+='</section><section class="card"><h3>Export</h3><p class="note">One row per set, ready for Google Sheets.</p><button class="btn" data-act="exp">Download CSV</button> <button class="btn" data-act="show">Show CSV to copy</button><p class="note" style="margin-top:10px">Other exports:</p><button class="btn" data-act="expx" data-v="body">Bodyweight and measurements CSV</button> <button class="btn" data-act="expx" data-v="acts">Activities and cardio CSV</button><div id="csvbox"></div></section>';
   main.innerHTML=h;
 }
 
-var ATYPES=["Judo","Hike","Run","Bike","Swim","Walk","Climbing","Other"];
+var ATYPES=["Judo","Hike","Run","Bike","Swim","Walk","Row","Elliptical","Stairs","Climbing","Other"];
 function renderOther(){
   var h='<section class="card"><h3>Off-program activity</h3><p class="note">Log judo, hikes or anything outside your lifting program.</p>'+
   '<label class="f"><span>Type</span><select id="a_type">'+ATYPES.map(function(t){return"<option>"+t+"</option>"}).join("")+'</select></label>'+
@@ -885,7 +961,10 @@ function renderOther(){
   main.innerHTML=h;
   var s=document.createElement("div");s.innerHTML=settingsHTML();main.appendChild(s.firstChild);
 }
-function actCsv(){var rows=[["Date","Type","Minutes","Effort","Note"]];Object.keys(ACTS).sort().forEach(function(id){var a=ACTS[id];rows.push([a.date,a.type,a.min,a.rpe,a.note||""])});return rows.map(function(r){return r.map(function(c){c=String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n")}
+function actCsv(){var rows=[["Date","Type","Minutes","Effort","Distance","AvgHR","Source","Note"]];
+  Object.keys(ACTS).sort().forEach(function(id){var a=ACTS[id];rows.push([a.date,a.type,a.min,a.rpe,"","","off-program",a.note||""])});
+  Object.keys(SESS).sort().forEach(function(id){var ss=SESS[id];Object.keys(ss.sets||{}).forEach(function(k){var x=ss.sets[k];if(x&&x.cardio&&!x.skip)rows.push([ss.date||"",x.exm||x.ex,x.min,x.rpe==null?"":x.rpe,x.dist==null?"":x.dist,x.hr==null?"":x.hr,"program",""])})});
+  return toCsv(rows)}
 async function addAct(){
   var g=function(i){return document.getElementById(i).value},err=document.getElementById("a_err");
   var min=parseFloat(g("a_min")),rpe=parseFloat(g("a_rpe")),date=g("a_date");
@@ -898,7 +977,7 @@ async function addAct(){
   render();
 }
 function settingsHTML(){
-  return '<section class="card"><h3>Settings</h3>'+
+  return '<section class="card"><h3>Settings</h3>'+'<label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label>'+'<label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label>'+
   '<label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label>'+
   '<label class="f"><span>Bench e1RM (lb) - used when a program has no base line</span><input type="number" id="s_bench" value="'+S.bench+'"></label>'+
   '<label class="f"><span>Deadlift e1RM (lb)</span><input type="number" id="s_deadlift" value="'+S.deadlift+'"></label>'+
@@ -932,8 +1011,8 @@ function prNew(){return{sets:[],e1:0,maxL:0}}
 function prAdd(s,h){s.sets.push({L:h.L,r:h.r,date:h.date});if(h.L>s.maxL)s.maxL=h.L;if(h.e1&&h.e1>s.e1)s.e1=h.e1}
 function prCheck(s,h){var out=[];if(!s||!s.sets.length)return out;
   var dom=true,mr=0,prevR=0;s.sets.forEach(function(p){if(p.L>=h.L&&p.r>=h.r)dom=false;if(p.L>=h.L&&p.r>mr)mr=p.r;if(p.r>=h.r&&p.L>prevR)prevR=p.L});
-  if(h.L>s.maxL)out.push({t:"heavy",txt:"Heaviest ever: "+h.L+" lb (previous best "+s.maxL+")"});
-  else if(dom)out.push({t:"rep",txt:"New "+h.r+"-rep best: "+h.L+" lb"+(prevR?" (was "+prevR+")":"")});
+  if(h.L>s.maxL)out.push({t:"heavy",txt:"Heaviest ever: "+h.L+" "+UL()+" (previous best "+s.maxL+")"});
+  else if(dom)out.push({t:"rep",txt:"New "+h.r+"-rep best: "+h.L+" "+UL()+""+(prevR?" (was "+prevR+")":"")});
   if(h.e1&&s.e1&&h.e1>s.e1)out.push({t:"e1",txt:"New estimated 1RM: "+h.e1+" lb (was "+s.e1+")"});
   return out}
 function prReplay(){var st={},ev=[];allLogged().forEach(function(h){var s=st[h.v]=st[h.v]||prNew();var res=prCheck(s,h);if(res.length)ev.push({h:h,res:res});prAdd(s,h)});return{st:st,ev:ev}}
@@ -953,12 +1032,12 @@ function renderRecords(){
   h+='</section>';
   var names=Object.keys(R.st).sort(function(a,b){var la=R.st[a].sets[R.st[a].sets.length-1].date,lb=R.st[b].sets[R.st[b].sets.length-1].date;return lb<la?-1:lb>la?1:(a<b?-1:1)});
   if(!names.length)h+='<section class="card"><p class="note">No logged sets yet.</p></section>';
-  names.forEach(function(n){var s=R.st[n];h+='<details class="card"><summary><b>'+esc(n)+'</b> <span class="note">'+(s.e1?'best e1RM '+s.e1+' lb · ':'')+'heaviest '+s.maxL+' lb · '+s.sets.length+' sets</span></summary><div class="rtab">';
-    for(var r=1;r<=12;r++){var b=null;s.sets.forEach(function(p){if(p.r>=r&&(!b||p.L>b.L||(p.L===b.L&&p.date<b.date)))b=p});if(b){var nb=null;s.sets.forEach(function(p){if(p.r>=r+1&&(!nb||p.L>nb.L))nb=p});if(!nb||nb.L<b.L)h+='<div><span>'+r+(r===1?' rep':' reps')+'</span><b>'+b.L+' lb</b><span class="note">'+esc(b.date)+'</span></div>'}}
+  names.forEach(function(n){var s=R.st[n];h+='<details class="card"><summary><b>'+esc(n)+'</b> <span class="note">'+(s.e1?'best e1RM '+s.e1+' '+UL()+' · ':'')+'heaviest '+s.maxL+' '+UL()+' · '+s.sets.length+' sets</span></summary><div class="rtab">';
+    for(var r=1;r<=12;r++){var b=null;s.sets.forEach(function(p){if(p.r>=r&&(!b||p.L>b.L||(p.L===b.L&&p.date<b.date)))b=p});if(b){var nb=null;s.sets.forEach(function(p){if(p.r>=r+1&&(!nb||p.L>nb.L))nb=p});if(!nb||nb.L<b.L)h+='<div><span>'+r+(r===1?' rep':' reps')+'</span><b>'+b.L+' '+UL()+'</b><span class="note">'+esc(b.date)+'</span></div>'}}
     h+='</div></details>'});
   main.innerHTML=h}
 // ---------- athlete profile ----------
-var MEAS=[["wt","Weight (lb)","lb"],["bf","Body fat %","%"],["arm","Arm","in"],["chest","Chest","in"],["waist","Waist","in"],["hips","Hips","in"],["thigh","Thigh","in"],["calf","Calf","in"],["neck","Neck","in"]];
+var MEAS=[["wt","Weight (lb)","lb"],["bf","Body fat %","%"],["arm","Arm","in"],["chest","Chest","in"],["waist","Waist","in"],["hips","Hips","in"],["thigh","Thigh","in"],["calf","Calf","in"],["neck","Neck","in"],["steps","Daily steps","steps"]];
 function dayN(d){return Math.round(new Date(d+"T00:00:00")/86400000)}
 function svgTrend(pts,unit){
   if(!pts.length)return'<p class="note">No entries yet.</p>';
@@ -976,7 +1055,7 @@ function measSeries(k){
   return(S.meas||[]).filter(function(m){return m[k]!=null&&m[k]!==""}).map(function(m){return[m.d,+m[k]]}).sort(function(a,b){return a[0]<b[0]?-1:1})}
 function renderProfile(){
   var p=S.prof||{},mk=ui.mkey||"wt",h='<section class="card"><h3>About you</h3><p class="note">All optional. This stays in your account.</p><div class="mgrid">'
-   +'<label class="f"><span>Height (in)</span><input type="number" id="p_height" value="'+esc(p.height||"")+'"></label>'
+   +'<label class="f"><span>Height ('+(S.unit==="kg"?"cm":"in")+')</span><input type="number" id="p_height" value="'+esc(p.height||"")+'"></label>'
    +'<label class="f"><span>Age</span><input type="number" id="p_age" value="'+esc(p.age||"")+'"></label>'
    +'<label class="f"><span>Sex</span><select id="p_sex"><option value="">-</option>'+["Male","Female","Other"].map(function(o){return'<option'+(p.sex===o?" selected":"")+'>'+o+'</option>'}).join("")+'</select></label>'
    +'<label class="f"><span>Years of serious strength training</span><input type="number" id="p_ta" step="0.5" value="'+esc(p.ta||"")+'"></label>'
@@ -988,15 +1067,15 @@ function renderProfile(){
    +'<label class="f"><span><input type="checkbox" id="p_share"'+(p.share?" checked":"")+'> Share my measurements with my coach (takes effect once coach accounts exist)</span></label>'
    +'<label class="f"><span><input type="checkbox" id="p_research"'+(p.research?" checked":"")+'> Allow my anonymised data to be used for research (off by default, nothing is shared yet)</span></label></section>';
   h+=jugCard();h+=acctCard();h+='<section class="card"><h3>Add measurements</h3><p class="note">Fill in whatever you took. Leave the rest blank.</p><label class="f"><span>Date</span><input type="date" id="m_d" value="'+ymd(new Date())+'"></label><div class="mgrid">'
-   +MEAS.map(function(m){return'<label class="f"><span>'+m[1]+'</span><input type="number" step="0.1" id="m_'+m[0]+'"></label>'}).join("")+'</div><button class="btn" data-act="ms_save">Save entry</button></section>';
-  h+='<section class="card"><h3>Trends</h3><div class="days">'+MEAS.map(function(m){return'<button class="chip'+(m[0]===mk?" on":"")+'" data-act="ms_pick" data-v="'+m[0]+'">'+m[1].replace(/ \(.*\)/,"")+'</button>'}).join("")+'</div>'+svgTrend(measSeries(mk))+'</section>';
+   +MEAS.map(function(m){return'<label class="f"><span>'+ML(m)+'</span><input type="number" step="0.1" id="m_'+m[0]+'"></label>'}).join("")+'</div><button class="btn" data-act="ms_save">Save entry</button></section>';
+  h+='<section class="card"><h3>Trends</h3><div class="days">'+MEAS.map(function(m){return'<button class="chip'+(m[0]===mk?" on":"")+'" data-act="ms_pick" data-v="'+m[0]+'">'+ML(m).replace(/ \(.*\)/,"")+'</button>'}).join("")+'</div>'+svgTrend(measSeries(mk))+'</section>';
   var rows=(S.meas||[]).slice().sort(function(a,b){return a.d<b.d?1:-1}).slice(0,12);
   h+='<section class="card"><h3>History</h3>';if(!rows.length)h+='<p class="note">No measurement entries yet. Weigh-ins appear in the weight trend.</p>';
-  rows.forEach(function(m){h+='<p class="note" style="margin:6px 0"><b>'+esc(m.d)+'</b> · '+MEAS.filter(function(q){return m[q[0]]!=null&&m[q[0]]!==""}).map(function(q){return q[1].replace(/ \(.*\)/,"")+" "+m[q[0]]+(q[2]==="%"?"%":"")}).join(", ")+' <button class="link" data-act="ms_del" data-v="'+esc(m.d)+'">Delete</button></p>'});
+  rows.forEach(function(m){h+='<p class="note" style="margin:6px 0"><b>'+esc(m.d)+'</b> · '+MEAS.filter(function(q){return m[q[0]]!=null&&m[q[0]]!==""}).map(function(q){return ML(q).replace(/ \(.*\)/,"")+" "+m[q[0]]+(q[2]==="%"?"%":"")}).join(", ")+' <button class="link" data-act="ms_del" data-v="'+esc(m.d)+'">Delete</button></p>'});
   h+='</section>';main.innerHTML=h}
 function saveMeas(){
   var d=document.getElementById("m_d").value||ymd(new Date()),e={d:d},any=false;
-  MEAS.forEach(function(m){var v=parseFloat(document.getElementById("m_"+m[0]).value);if(v>0&&v<(m[0]==="wt"?700:m[0]==="bf"?80:200)){e[m[0]]=v;any=true}});
+  MEAS.forEach(function(m){var v=parseFloat(document.getElementById("m_"+m[0]).value);if(v>0&&v<(m[0]==="wt"?700:m[0]==="bf"?80:m[0]==="steps"?100000:200)){e[m[0]]=v;any=true}});
   if(!any)return;
   var old=(S.meas||[]).filter(function(x){return x.d===d})[0]||{};e=Object.assign({},old,e);
   S.meas=(S.meas||[]).filter(function(x){return x.d!==d}).concat([e]).sort(function(a,b){return a.d<b.d?-1:1}).slice(-400);
@@ -1028,7 +1107,7 @@ function jugCalc(c){var out={mev:{},mrv:{}};
     out.mev[ph][l]=Math.ceil(a);out.mrv[ph][l]=Math.max(1,Math.floor(b))})});return out}
 function jugInputs(){var p=S.prof||{},miss=[];
   var sx=p.sex==="Male"?"M":p.sex==="Female"?"F":null;if(!sx)miss.push("sex (Male or Female)");
-  var hcm=parseFloat(p.height)*2.54,age=parseFloat(p.age),ta=parseFloat(p.ta),bwk=(S.bw||0)/2.2046;
+  var hcm=parseFloat(p.height)*(S.unit==="kg"?1:2.54),age=parseFloat(p.age),ta=parseFloat(p.ta),bwk=(S.bw||0)/KF();
   if(!(hcm>100))miss.push("height");if(!(age>5))miss.push("age");if(!(ta>=0)||p.ta===""||p.ta==null)miss.push("years training");
   if(miss.length)return{miss:miss};
   var wcat=sx==="M"?(bwk<75?"Light":bwk<=100?"Middle":bwk<=125?"Heavy":"Super"):(bwk<57?"Light":bwk<=75?"Middle":bwk<=90?"Heavy":"Super");
@@ -1036,7 +1115,7 @@ function jugInputs(){var p=S.prof||{},miss=[];
   var ex=ta<4?"Beginner":ta<8?"Intermediate":ta<=12?"Advanced":"Very advanced";
   var ag=age<=19?"19 or younger":age<30?"20s":age<40?"30s":age<50?"40s":"50+";
   var T=JT[sx],ci=0;while(ci<T.cls.length-1&&bwk>T.cls[ci])ci++;
-  var st={},kg={};[["squat","squat"],["bench","bench"],["deadlift","deadlift"]].forEach(function(q){var m=(S[q[1]]||0)/2.2046,t=T[q[0]];kg[q[0]]=Math.round(m*2)/2;st[q[0]]=m<t.c2[ci]?"Low":m<t.ma[ci]?"Moderate":m<t.ie[ci]?"High":"Very high"});
+  var st={},kg={};[["squat","squat"],["bench","bench"],["deadlift","deadlift"]].forEach(function(q){var m=(S[q[1]]||0)/KF(),t=T[q[0]];kg[q[0]]=Math.round(m*2)/2;st[q[0]]=m<t.c2[ci]?"Low":m<t.ma[ci]?"Moderate":m<t.ie[ci]?"High":"Very high"});
   return{c:{sex:sx,weight:wcat,height:hcat,experience:ex,age:ag,diet:p.diet||"Average",sleep:p.sleep||"Average",stress:p.stress||"Medium",workload:+p.wl||3,recovery:+p.rec||3,strength:st},cls:T.cls[ci],kg:kg,bwk:bwk}}
 function jugLM(){var i=jugInputs();if(i.miss)return i;i.lm=jugCalc(i.c);return i}
 var MUSC=[["Abs",["Core"],0,0,25],["Back (lats + upper back)",["Lats","Upper back"],8,10,25],["Biceps",["Biceps"],5,8,26],["Triceps",["Triceps"],4,6,18],["Calves",["Calves"],6,8,20],["Chest",["Chest"],8,10,22],["Front delts",["Front delts"],0,0,12],["Glutes",["Glutes"],0,0,16],["Hamstrings",["Hamstrings"],4,6,20],["Quads",["Quads"],6,8,20],["Side + rear delts",["Side delts","Rear delts"],0,8,26]];
@@ -1072,7 +1151,7 @@ function jugCard(){var J=jugLM(),h='<section class="card"><h3>Volume landmarks</
   ["squat","bench","deadlift"].forEach(function(l){h+='<tr class="pat"><td>'+l.charAt(0).toUpperCase()+l.slice(1)+'</td>'+JPH.map(function(p){return'<td>'+lm.mev[p[0]][l]+' - '+lm.mrv[p[0]][l]+'</td>'}).join("")+'</tr>'});
   return h+'</table></div><p class="note">Overloading sets: Hypertrophy is 55-75% for 6-12 reps, Strength is 70-90% for 3-6, Peaking is 85-100% for 1-3. Your squat, bench and deadlift maxes come from Settings on the Lift tab.</p></section>'}
 function ensure(w,d){var id=sid(w,d),P=activeP();if(!SESS[id])SESS[id]={prog:S.active,progName:P?P.name:"",week:w,day:d,date:ymd(new Date()),sets:{},fin:false};return SESS[id]}
-function exOf(k){var P=activeP(),list=exs(P,ui.week,ui.day);for(var a=0;a<list.length;a++)for(var i=0;i<list[a].sets.length;i++)if(setKey(list[a],i)===k)return{ex:list[a],s:list[a].sets[i],i:i}}
+function exOf(k){var P=activeP(),list=exs(P,ui.week,ui.day);for(var c=0;c<list.length;c++)if(list[c].type==="cardio"&&setKey(list[c],0)===k)return{ex:list[c],s:{k:"Cardio"},i:0};for(var a=0;a<list.length;a++)for(var i=0;i<list[a].sets.length;i++)if(setKey(list[a],i)===k)return{ex:list[a],s:list[a].sets[i],i:i}}
 function logSet(k,el){
   var r=readRow(el);if(!r.all)return;
   var o=exOf(k),st=ensure(ui.week,ui.day),tracked=o.ex.lift||o.ex.type==="rpe",B=isBw(o.ex)?(S.bw||0):null;
@@ -1084,9 +1163,9 @@ function logSet(k,el){
 }
 function undo(k){var st=sess(ui.week,ui.day);if(!st)return;delete st.sets[k];st.fin=false;saveSess(ui.week,ui.day);rerenderRow(k);refreshCounts()}
 function csv(){
-  var rows=[["Date","Program","Week","Day","Exercise","SetType","SetNo","WeightLb","Reps","RPE","VelocityMS","E1RM_lb","Skipped","Note"]];
-  Object.keys(SESS).sort().forEach(function(id){var s=SESS[id];Object.keys(s.sets||{}).forEach(function(k){var x=s.sets[k];rows.push([s.date||"",s.progName||"",s.week,s.day,x.ex,x.kind,x.n,x.skip?"":x.wt,x.skip?"":x.reps,x.skip?"":x.rpe,x.vel==null?"":x.vel,x.e1==null?"":x.e1,x.skip?"yes":"",x.note||""])})});
-  return rows.map(function(r){return r.map(function(c){c=String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
+  var rows=[["Date","Program","Week","Day","Exercise","SetType","SetNo","Weight","TotalWithBodyweight","Unit","Reps","RPE","VelocityMS","E1RM","Skipped","Note"]];
+  Object.keys(SESS).sort().forEach(function(id){var s=SESS[id];Object.keys(s.sets||{}).forEach(function(k){var x=s.sets[k];if(x.cardio)return;rows.push([s.date||"",s.progName||"",s.week,s.day,x.exm||x.ex,x.kind,x.n,x.skip?"":x.wt,x.skip||x.total==null?"":x.total,UL(),x.skip?"":x.reps,x.skip?"":x.rpe,x.vel==null?"":x.vel,x.e1==null?"":x.e1,x.skip?"yes":"",x.note||""])})});
+  return rows.map(function(r){return r.map(function(c){c=c==null?"":String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
 }
 
 document.addEventListener("click",function(e){
@@ -1098,6 +1177,7 @@ document.addEventListener("click",function(e){
   if(a==="wk"){var P=activeP();ui.week=Math.max(1,Math.min(P?maxWeek(P):12,ui.week+parseInt(t.dataset.v,10)));ui.weekSet=true;ui.day=null;render()}
   else if(a==="day"){ui.day=t.dataset.v;render()}
   else if(a==="log"){logSet(t.dataset.k,t.closest(".set"))}
+  else if(a==="logc"){logCardio(t.dataset.k,t.closest(".set"))}
   else if(a==="undo"){undo(t.dataset.k)}
   else if(a==="weigh"){var iv=parseFloat(document.getElementById("wi_in").value);if(iv>50&&iv<700){recordWeigh(iv);render()}}
   else if(a==="skipo"){t.outerHTML='<div class="skip"><input placeholder="Reason (required)" data-f="why"><button class="go" data-act="skipc" data-k="'+t.dataset.k+'">Skip</button></div>'}
@@ -1105,6 +1185,7 @@ document.addEventListener("click",function(e){
     var o=exOf(t.dataset.k),st=ensure(ui.week,ui.day);st.sets[t.dataset.k]={ex:fullName(o.ex),lift:o.ex.lift||"",kind:o.s.k,n:o.i+1,skip:true,note:why,at:new Date().toISOString()};saveSess(ui.week,ui.day);rerenderRow(t.dataset.k);refreshCounts()}
   else if(a==="fin"){var s2=ensure(ui.week,ui.day);s2.fin=true;saveSess(ui.week,ui.day);render()}
   else if(a==="exp"){exportCsv()}
+  else if(a==="expx"){if(t.dataset.v==="body")exportAny("lift-log-body.csv",bodyCsv());else exportAny("lift-log-activities.csv",actCsv())}
   else if(a==="show"){var b=document.getElementById("csvbox");b.innerHTML='<textarea readonly></textarea><button class="btn" data-act="copy">Copy</button>';b.querySelector("textarea").value=csv()}
   else if(a==="copy"){var ta=document.querySelector("#csvbox textarea");ta.select();try{navigator.clipboard.writeText(ta.value).then(function(){t.textContent="Copied"},function(){t.textContent="Select and copy manually"})}catch(x){t.textContent="Select and copy manually"}}
   else if(a==="addact"){addAct()}
@@ -1144,6 +1225,8 @@ document.addEventListener("change",function(e){
     var l=t.dataset.tm,v=parseFloat(t.value);S.tmo=S.tmo||{};S.tmo[S.active]=S.tmo[S.active]||{};S.tmo[S.active][ui.week]=S.tmo[S.active][ui.week]||{};
     if(v>50&&v<1500)S.tmo[S.active][ui.week][l]=v;else delete S.tmo[S.active][ui.week][l];
     saveSettings();render();return}
+  if(id==="s_ctarget"){var cv=parseInt(t.value,10);S.cardioTarget=cv>0&&cv<3000?cv:0;saveSettings();render();return}
+  if(id==="s_unit"){S.unit=t.value==="kg"?"kg":"lb";saveSettings();render();return}
   if(id==="s_start"){S.start=t.value||DEF.start}
   else if(id==="s_bench"||id==="s_deadlift"||id==="s_squat"){var v2=parseFloat(t.value);if(v2>100&&v2<1500)S[id.slice(2)]=v2}
   else if(id&&id.indexOf("p_")===0){S.prof=Object.assign({},S.prof||{});S.prof[id.slice(2)]=t.type==="checkbox"?t.checked:t.value}
@@ -1153,6 +1236,15 @@ document.addEventListener("change",function(e){
   else return;
   saveSettings();if(id&&id.indexOf("p_")===0&&ui.tab==="prof")render();
 });
+function toCsv(rows){return rows.map(function(r){return r.map(function(c){c=String(c==null?"":c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n")}
+function bodyCsv(){var rows=[["Date","Measure","Value","Unit"]];
+  (S.bwh||[]).forEach(function(x){rows.push([x.d,"Bodyweight",x.w,UL()])});
+  (S.meas||[]).forEach(function(m){MEAS.forEach(function(q){if(m[q[0]]!=null&&m[q[0]]!=="")rows.push([m.d,ML(q).replace(/ \(.*\)/,""),m[q[0]],q[0]==="wt"?UL():q[2]==="in"?(S.unit==="kg"?"cm":"in"):q[2]])})});
+  rows.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0});return toCsv(rows)}
+async function exportAny(name,data){
+  try{var dl=await claude.use("downloads");if(!dl)throw 0;await dl.save({filename:name,data:data})}
+  catch(x){var b=document.getElementById("csvbox");b.innerHTML='<p class="note">Download unavailable here. Copy the text below into a Sheet.</p><textarea readonly></textarea>';b.querySelector("textarea").value=data}
+}
 async function exportCsv(){
   var data=csv();
   try{var dl=await claude.use("downloads");if(!dl)throw 0;await dl.save({filename:"lift-log.csv",data:data})}
