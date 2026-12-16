@@ -796,7 +796,7 @@ function formAction(a,t){
     D.blocks.push({name:bnm,a:ba,b:ba+bn-1});D.blocks.sort(function(x,y){return x.a-y.a});ui.msg="";ui.bw=ba}
   else if(a==="fdelw"){var cnt=0;Object.keys(D.weeks[w]).forEach(function(k){cnt+=D.weeks[w][k].exercises.length});
     confirmBox("Delete "+wlabel(D,w)+"?","This removes <b>"+wlabel(D,w)+"</b> and its "+cnt+" exercise"+(cnt===1?"":"s")+" and training maxes from this program. This can't be undone.","Delete week",function(){deleteWeekAt(D,w);ui.bw=Math.min(w,Math.max.apply(null,Object.keys(D.weeks).map(Number)));render()});return}
-  else if(a==="fadday")D.weeks[w][d]={title:DNAME[d],exercises:[newEx()]};
+  else if(a==="fadday")D.weeks[w][d]={title:DNAME[d],exercises:[]};
   else if(a==="frest")D.weeks[w][d]={title:"Rest",exercises:[]};
   else if(a==="fdelday")delete D.weeks[w][d];
   else if(a==="faddex")D.weeks[w][d].exercises.push(newEx());
