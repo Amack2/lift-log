@@ -192,6 +192,7 @@ main{max-width:1320px}
 .pbar{display:flex;align-items:center;height:96px;margin:6px 0;overflow-x:auto}.pstub{flex:0 0 14px;height:30px;background:#9aa0a6;border-radius:3px 0 0 3px}
 .pl{flex:0 0 auto;display:flex;align-items:center;justify-content:center;margin-right:2px;border-radius:4px;border:1px solid rgba(0,0,0,.35);box-sizing:border-box;font-weight:800}.pl i{font-style:normal;font-size:10px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:1}
 .ptip{flex:0 0 22px;height:16px;background:#9aa0a6;border-radius:0 3px 3px 0}
+.plm{display:flex;align-items:center;gap:10px;margin:2px 0 6px;min-height:0}.plm:empty{display:none}.plm .plt{font-size:13px;font-weight:700}.pbar.sm{height:auto;margin:0;overflow:visible;flex:0 0 auto}.pbar.sm .pstub{flex-basis:8px;height:12px}.pbar.sm .ptip{flex-basis:10px;height:9px}.pbar.sm .pl i{font-size:10px}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -450,7 +451,7 @@ function rowHTML(P,w,d,ex,i){
     if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
     return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' '+UL()+' x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' '+UL()+' x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+'</div>';
   }
-  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'"><div class="pres">'+pres+'</div>'+lastHTML(ex,i,w,d)+
+  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'"><div class="pres">'+pres+'</div>'+lastHTML(ex,i,w,d)+(isBar(ex)?'<div class="plm" data-plm>'+plateMini(pr.wt)+'</div>':'')+
   '<div class="grid">'+
   '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
@@ -485,19 +486,13 @@ function plateVis(total){
   if(c.left>0)h+='<p class="note" style="color:var(--warn)">Closest you can load is '+c.loaded+' '+UL()+' ('+Math.round((total-c.loaded)*100)/100+' '+UL()+' short).</p>';
   return h
 }
-function plDefault(P,w,d,ex){
-  if(ui.plW&&ui.plW[ex.id]!=null)return ui.plW[ex.id];
-  var st=sess(w,d),last=null;
-  for(var i=0;i<ex.sets.length;i++){var L=st&&st.sets&&st.sets[setKey(ex,i)],pr=presc(P,w,ex,ex.sets[i]);
-    if(L&&!L.skip&&L.wt!=null)last=+L.wt;else if(!L&&pr.wt!=null)return pr.wt}
-  return last
-}
-function plateInner(P,w,d,ex){
-  var st=sess(w,d),seen={},chips="";
-  for(var i=0;i<ex.sets.length;i++){var L=st&&st.sets&&st.sets[setKey(ex,i)],pr=presc(P,w,ex,ex.sets[i]),v=L&&!L.skip&&L.wt!=null?+L.wt:pr.wt;
-    if(v!=null&&!seen[v]){seen[v]=1;chips+='<button class="chip" data-act="pltset" data-x="'+esc(ex.id)+'" data-v="'+v+'">'+v+'</button>'}}
-  var dv=plDefault(P,w,d,ex);
-  return'<div class="plrow"><label class="f" style="margin:0"><span>Total weight ('+UL()+')</span><input type="number" inputmode="decimal" step="0.5" class="plw" data-plw="'+esc(ex.id)+'" value="'+(dv==null?"":dv)+'"></label>'+(chips?'<div class="plchips"><span class="note">Your sets:</span>'+chips+'</div>':'')+'</div><div id="plv-'+esc(ex.id)+'">'+plateVis(dv)+'</div>'
+function plateMini(total){
+  if(total==null||isNaN(total))return"";
+  var c=plateCalc(total);if(c.err)return'<span class="note">'+(total>0?c.err:"")+'</span>';
+  var M=S.unit==="kg"?PLK:PLL,h='<span class="pbar sm"><span class="pstub"></span>';
+  c.plates.forEach(function(p){var m=M[p];h+='<span class="pl" style="background:'+m[0]+';color:'+m[1]+';height:'+Math.round(m[2]*.5)+'px;width:'+Math.max(16,Math.round(m[3]*1.2))+'px" title="'+p+' '+UL()+'"><i>'+p+'</i></span>'});
+  h+='<span class="ptip"></span></span><span class="plt">'+(c.plates.length?c.plates.join(" + ")+' each side':'bar only')+(c.left>0?' <span style="color:var(--warn)">(closest '+c.loaded+')</span>':'')+'</span>';
+  return h
 }
 function tmBar(P,w){
   var used={},order=[],BWK={};Object.keys(P.weeks[w]||{}).forEach(function(d){P.weeks[w][d].exercises.forEach(function(e){if(e.type==="tm"&&e.lift&&!used[e.lift]){used[e.lift]=fullName(e);order.push(e.lift);BWK[e.lift]=isBw(e)}})});
@@ -530,7 +525,7 @@ function renderToday(){
   h+='<div class="exgrid">';
   exs(P,w,d).forEach(function(ex){
     if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex);return}
-    h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(isBar(ex)?'<button class="plb" data-act="plt" data-x="'+esc(ex.id)+'" title="Show which plates to load">Plates</button>':'')+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+(isBar(ex)?'<div class="plp" id="plp-'+esc(ex.id)+'"'+(ui.plOpen&&ui.plOpen[ex.id]?'':' hidden')+'>'+plateInner(P,w,d,ex)+'</div>':'')+
+    h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+='</section>';
@@ -1168,8 +1163,6 @@ document.addEventListener("click",function(e){
   if(t.id==="tmr"){lastLog=Date.now();return}
   var a=t.dataset.act;if(!a)return;
   if(a.charAt(0)==="f"&&a!=="fin"&&ui.D){formAction(a,t);return}
-  if(a==="plt"){var px=document.getElementById("plp-"+t.dataset.x);if(px){px.hidden=!px.hidden;ui.plOpen=ui.plOpen||{};ui.plOpen[t.dataset.x]=!px.hidden}return}
-  if(a==="pltset"){var xi=t.dataset.x;ui.plW=ui.plW||{};ui.plW[xi]=parseFloat(t.dataset.v);var pin=document.querySelector('[data-plw="'+xi+'"]');if(pin)pin.value=t.dataset.v;var pv=document.getElementById("plv-"+xi);if(pv)pv.innerHTML=plateVis(ui.plW[xi]);return}
   if(a==="wk"){var P=activeP();ui.week=Math.max(1,Math.min(P?maxWeek(P):12,ui.week+parseInt(t.dataset.v,10)));ui.weekSet=true;ui.day=null;render()}
   else if(a==="day"){ui.day=t.dataset.v;render()}
   else if(a==="log"){logSet(t.dataset.k,t.closest(".set"))}
@@ -1207,7 +1200,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("toggle",function(e){if(e.target.classList&&e.target.classList.contains("blk"))ui.blkOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("rec")){ui.recOpen=e.target.open;if(e.target.open)refreshRec()}else if(e.target.classList&&e.target.classList.contains("vol"))ui.volOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("setd"))ui.setOpen=e.target.open},true);
 var profT=null;
-document.addEventListener("input",function(e){var pw=e.target.dataset&&e.target.dataset.plw;if(pw){var vv=parseFloat(e.target.value);ui.plW=ui.plW||{};ui.plW[pw]=isNaN(vv)?null:vv;var pv2=document.getElementById("plv-"+pw);if(pv2)pv2.innerHTML=plateVis(ui.plW[pw]);return}
+document.addEventListener("input",function(e){var wt0=e.target.dataset&&e.target.dataset.f==="wt";if(wt0){var sm=e.target.closest(".set"),pm=sm&&sm.querySelector("[data-plm]");if(pm){var wv=parseFloat(e.target.value);pm.innerHTML=plateMini(isNaN(wv)?(sm.dataset.pw?+sm.dataset.pw:null):wv)}}
   var q=e.target,qi=q&&q.id;if(qi&&qi.indexOf("p_")===0&&q.type!=="checkbox"){S.prof=Object.assign({},S.prof||{});S.prof[qi.slice(2)]=q.value;clearTimeout(profT);profT=setTimeout(saveSettings,700)}
   var tf=e.target.dataset&&e.target.dataset.fld;if(ui.D&&(tf==="greps"||tf==="grpe"||tf==="gn"||tf==="tm"||tf==="bw"||tf==="eband"||tf==="ee1")){formField(e.target);return}
   var el=e.target.closest(".set");
