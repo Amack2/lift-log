@@ -188,6 +188,13 @@ main{max-width:1320px}
 .lastt{font-size:12px;color:var(--mute);margin:2px 0 6px}
 .cf{display:flex;gap:8px;margin:8px 0}.cf{flex-wrap:wrap}.cf>label{flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.cf input,.cf select{width:100%;box-sizing:border-box;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;color:var(--ink,inherit);margin:0}@media(max-width:520px){.cf{flex-wrap:wrap}.cf>label{flex:1 1 45%}}
 .addrow{display:flex;gap:8px;margin:12px 0 0}.addrow .btn{flex:1}
+.plb{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.plp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;background:var(--bg)}.plp[hidden]{display:none}
+.plrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}.plw{width:120px;box-sizing:border-box;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:16px}
+.plchips{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pbar{display:flex;align-items:center;height:96px;margin:6px 0;overflow-x:auto}.pstub{flex:0 0 14px;height:30px;background:#9aa0a6;border-radius:3px 0 0 3px}
+.pl{flex:0 0 auto;display:flex;align-items:center;justify-content:center;margin-right:2px;border-radius:4px;border:1px solid rgba(0,0,0,.35);box-sizing:border-box;font-weight:800}.pl i{font-style:normal;font-size:10px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:1}
+.ptip{flex:0 0 22px;height:16px;background:#9aa0a6;border-radius:0 3px 3px 0}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -520,6 +527,46 @@ function rowHTML(P,w,d,ex,i){
   '<button class="go" data-act="log" data-k="'+k+'" disabled>Log</button></div>'+
   '<button class="link skp" data-act="skipo" data-k="'+k+'">Skip</button></div>';
 }
+
+// ---------- plate calculator ----------
+function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip)return ex.equip==="Barbell";var n=String(ex.name||"").toLowerCase();if(/dumbbell|\bdb\b|machine|cable|smith|trap|\bez\b|landmine|kettlebell|band|hack|leg press|pull|chin|dip|seated|lat |goblet|bulgarian|split|lunge|step|pistol|sissy|belt|assisted|jump/.test(n))return false;return /barbell|squat|bench|deadlift|overhead press|military|\bohp\b|\brow\b|hip thrust|clean|snatch|good morning|rdl|romanian/.test(n)}
+function barW(){return S.barW>0?S.barW:(S.unit==="kg"?20:45)}
+function PLATES(){return S.unit==="kg"?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5]}
+var PLK={25:["#d62828","#fff",86,18],20:["#1d4ed8","#fff",86,16],15:["#facc15","#222",86,14],10:["#16a34a","#fff",86,12],5:["#f8fafc","#222",68,10],2.5:["#d62828","#fff",54,8],1.25:["#cbd5e1","#222",44,7]};
+var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",78,15],25:["#16a34a","#fff",68,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",46,8],2.5:["#cbd5e1","#222",38,7]};
+function plateCalc(total){
+  var bar=barW();
+  if(!(total>0))return{err:"Type a weight to see the plates."};
+  if(total<bar)return{err:"That is lighter than the "+bar+" "+UL()+" bar."};
+  var r=(total-bar)/2,per=r,out=[];
+  PLATES().forEach(function(p){var n=Math.floor((r+1e-9)/p);for(var i=0;i<n;i++)out.push(p);r-=n*p});
+  r=Math.round(r*1000)/1000;
+  return{plates:out,per:per,left:r,loaded:Math.round((total-2*r)*100)/100}
+}
+function plateVis(total){
+  var c=plateCalc(total);if(c.err)return'<p class="note">'+c.err+'</p>';
+  var M=S.unit==="kg"?PLK:PLL;
+  var h='<div class="pbar"><span class="pstub"></span>';
+  c.plates.forEach(function(p){var m=M[p];h+='<span class="pl" style="background:'+m[0]+';color:'+m[1]+';height:'+m[2]+'px;width:'+m[3]+'px" title="'+p+' '+UL()+'"><i>'+p+'</i></span>'});
+  h+='<span class="ptip"></span></div>';
+  h+='<p class="note"><b>Each side:</b> '+(c.plates.length?c.plates.join(" + "):"no plates, bar only")+' · bar '+barW()+' '+UL()+'</p>';
+  if(c.left>0)h+='<p class="note" style="color:var(--warn)">Closest you can load is '+c.loaded+' '+UL()+' ('+Math.round((total-c.loaded)*100)/100+' '+UL()+' short).</p>';
+  return h
+}
+function plDefault(P,w,d,ex){
+  if(ui.plW&&ui.plW[ex.id]!=null)return ui.plW[ex.id];
+  var st=sess(w,d),last=null;
+  for(var i=0;i<ex.sets.length;i++){var L=st&&st.sets&&st.sets[setKey(ex,i)],pr=presc(P,w,ex,ex.sets[i]);
+    if(L&&!L.skip&&L.wt!=null)last=+L.wt;else if(!L&&pr.wt!=null)return pr.wt}
+  return last
+}
+function plateInner(P,w,d,ex){
+  var st=sess(w,d),seen={},chips="";
+  for(var i=0;i<ex.sets.length;i++){var L=st&&st.sets&&st.sets[setKey(ex,i)],pr=presc(P,w,ex,ex.sets[i]),v=L&&!L.skip&&L.wt!=null?+L.wt:pr.wt;
+    if(v!=null&&!seen[v]){seen[v]=1;chips+='<button class="chip" data-act="pltset" data-x="'+esc(ex.id)+'" data-v="'+v+'">'+v+'</button>'}}
+  var dv=plDefault(P,w,d,ex);
+  return'<div class="plrow"><label class="f" style="margin:0"><span>Total weight ('+UL()+')</span><input type="number" inputmode="decimal" step="0.5" class="plw" data-plw="'+esc(ex.id)+'" value="'+(dv==null?"":dv)+'"></label>'+(chips?'<div class="plchips"><span class="note">Your sets:</span>'+chips+'</div>':'')+'</div><div id="plv-'+esc(ex.id)+'">'+plateVis(dv)+'</div>'
+}
 function tmBar(P,w){
   var used={},order=[],BWK={};Object.keys(P.weeks[w]||{}).forEach(function(d){P.weeks[w][d].exercises.forEach(function(e){if(e.type==="tm"&&e.lift&&!used[e.lift]){used[e.lift]=fullName(e);order.push(e.lift);BWK[e.lift]=isBw(e)}})});
   if(!order.length)return"";
@@ -551,7 +598,7 @@ function renderToday(){
   h+='<div class="exgrid">';
   exs(P,w,d).forEach(function(ex){
     if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex);return}
-    h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+
+    h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(isBar(ex)?'<button class="plb" data-act="plt" data-x="'+esc(ex.id)+'" title="Show which plates to load">Plates</button>':'')+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+(isBar(ex)?'<div class="plp" id="plp-'+esc(ex.id)+'"'+(ui.plOpen&&ui.plOpen[ex.id]?'':' hidden')+'>'+plateInner(P,w,d,ex)+'</div>':'')+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+='</section>';
@@ -589,7 +636,7 @@ function logCardio(k,el){
   st.sets[k]={ex:fullName(o.ex),exm:dispName(o.ex),cardio:true,kind:"Cardio",n:1,min:mins,dist:dist,hr:hr,rpe:eff,at:new Date().toISOString()};
   saveSess(ui.week,ui.day);lastLog=Date.now();rerenderRow(k);refreshCounts()}
 function hasVel(){return S.hasVel!==false}
-function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label><label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
+function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label><label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label><label class="f"><span>Barbell weight (used by the plate calculator)</span><select id="s_bar">'+(S.unit==="kg"?[20,15,10]:[45,35,25]).map(function(b){return'<option value="'+b+'"'+(b===barW()?" selected":"")+'>'+b+' '+UL()+'</option>'}).join("")+'</select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
 function pickDay(dl){
   if(!dl.length)return null;
   var a=new Date(S.start+"T00:00:00"),n=Math.floor((new Date()-a)/86400000),t=DORDER[((n%7)+7)%7];
@@ -994,7 +1041,7 @@ async function addAct(){
 }
 function settingsHTML(){
   return '<section class="card"><h3>Settings</h3>'+'<label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label>'+'<label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label>'+
-  '<label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label>'+
+  '<label class="f"><span>Barbell weight (used by the plate calculator)</span><select id="s_bar">'+(S.unit==="kg"?[20,15,10]:[45,35,25]).map(function(b){return'<option value="'+b+'"'+(b===barW()?" selected":"")+'>'+b+' '+UL()+'</option>'}).join("")+'</select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label>'+
   '<label class="f"><span>Bench e1RM (lb) - used when a program has no base line</span><input type="number" id="s_bench" value="'+S.bench+'"></label>'+
   '<label class="f"><span>Deadlift e1RM (lb)</span><input type="number" id="s_deadlift" value="'+S.deadlift+'"></label>'+
   '<label class="f"><span>High bar squat e1RM (lb) - a starting guess, change it</span><input type="number" id="s_squat" value="'+S.squat+'"></label>'+
@@ -1190,6 +1237,8 @@ document.addEventListener("click",function(e){
   if(t.id==="tmr"){lastLog=Date.now();return}
   var a=t.dataset.act;if(!a)return;
   if(a.charAt(0)==="f"&&a!=="fin"&&ui.D){formAction(a,t);return}
+  if(a==="plt"){var px=document.getElementById("plp-"+t.dataset.x);if(px){px.hidden=!px.hidden;ui.plOpen=ui.plOpen||{};ui.plOpen[t.dataset.x]=!px.hidden}return}
+  if(a==="pltset"){var xi=t.dataset.x;ui.plW=ui.plW||{};ui.plW[xi]=parseFloat(t.dataset.v);var pin=document.querySelector('[data-plw="'+xi+'"]');if(pin)pin.value=t.dataset.v;var pv=document.getElementById("plv-"+xi);if(pv)pv.innerHTML=plateVis(ui.plW[xi]);return}
   if(a==="wk"){var P=activeP();ui.week=Math.max(1,Math.min(P?maxWeek(P):12,ui.week+parseInt(t.dataset.v,10)));ui.weekSet=true;ui.day=null;render()}
   else if(a==="day"){ui.day=t.dataset.v;render()}
   else if(a==="log"){logSet(t.dataset.k,t.closest(".set"))}
@@ -1229,7 +1278,8 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("toggle",function(e){if(e.target.classList&&e.target.classList.contains("blk"))ui.blkOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("rec")){ui.recOpen=e.target.open;if(e.target.open)refreshRec()}else if(e.target.classList&&e.target.classList.contains("vol"))ui.volOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("setd"))ui.setOpen=e.target.open},true);
 var profT=null;
-document.addEventListener("input",function(e){var q=e.target,qi=q&&q.id;if(qi&&qi.indexOf("p_")===0&&q.type!=="checkbox"){S.prof=Object.assign({},S.prof||{});S.prof[qi.slice(2)]=q.value;clearTimeout(profT);profT=setTimeout(saveSettings,700)}
+document.addEventListener("input",function(e){var pw=e.target.dataset&&e.target.dataset.plw;if(pw){var vv=parseFloat(e.target.value);ui.plW=ui.plW||{};ui.plW[pw]=isNaN(vv)?null:vv;var pv2=document.getElementById("plv-"+pw);if(pv2)pv2.innerHTML=plateVis(ui.plW[pw]);return}
+  var q=e.target,qi=q&&q.id;if(qi&&qi.indexOf("p_")===0&&q.type!=="checkbox"){S.prof=Object.assign({},S.prof||{});S.prof[qi.slice(2)]=q.value;clearTimeout(profT);profT=setTimeout(saveSettings,700)}
   var tf=e.target.dataset&&e.target.dataset.fld;if(ui.D&&(tf==="greps"||tf==="grpe"||tf==="gn"||tf==="tm"||tf==="bw"||tf==="eband"||tf==="ee1")){formField(e.target);return}
   var el=e.target.closest(".set");
   if(el&&el.querySelector('[data-act="log"]')&&e.target.dataset.f)validate(el);
@@ -1242,7 +1292,8 @@ document.addEventListener("change",function(e){
     if(v>50&&v<1500)S.tmo[S.active][ui.week][l]=v;else delete S.tmo[S.active][ui.week][l];
     saveSettings();render();return}
   if(id==="s_ctarget"){var cv=parseInt(t.value,10);S.cardioTarget=cv>0&&cv<3000?cv:0;saveSettings();render();return}
-  if(id==="s_unit"){S.unit=t.value==="kg"?"kg":"lb";saveSettings();render();return}
+  if(id==="s_bar"){S.barW=parseFloat(t.value)||0;saveSettings();render();return}
+  if(id==="s_unit"){S.unit=t.value==="kg"?"kg":"lb";S.barW=0;ui.plW={};saveSettings();render();return}
   if(id==="s_start"){S.start=t.value||DEF.start}
   else if(id==="s_bench"||id==="s_deadlift"||id==="s_squat"){var v2=parseFloat(t.value);if(v2>100&&v2<1500)S[id.slice(2)]=v2}
   else if(id&&id.indexOf("p_")===0){S.prof=Object.assign({},S.prof||{});S.prof[id.slice(2)]=t.type==="checkbox"?t.checked:t.value}
@@ -1346,7 +1397,7 @@ render();
 
 /* hover help for builder controls */
 (function(){
-var A={faddex:"Add an exercise to this day. Starts as free entry (sets x reps), then you can switch it to training max, pure RPE or cardio.",
+var A={plt:"Show which plates to load on each side of the bar for a weight. Colours follow the usual Olympic plate colours.",pltset:"Use this set's weight in the plate calculator.",faddex:"Add an exercise to this day. Starts as free entry (sets x reps), then you can switch it to training max, pure RPE or cardio.",
 fstrength:"Turn this back into a normal strength exercise with sets and reps.",faddcardio:"Add a timed cardio block (walk, bike, row and so on). Choose the activity, minutes, and optional distance, zone, heart rate and effort targets. The lifter logs minutes, distance, heart rate and effort.",
 fadday:"Turn this day into a training day. It starts with one blank exercise.",frest:"Mark this day as a rest day. Nothing is logged on it.",
 fdelday:"Clear this day completely (removes its exercises).",ftog:"Expand or minimize this exercise card.",
