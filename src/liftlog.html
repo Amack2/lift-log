@@ -194,6 +194,7 @@ main{max-width:1320px}
 .ptip{flex:0 0 22px;height:16px;background:#9aa0a6;border-radius:0 3px 3px 0}
 .plm{display:flex;align-items:center;gap:10px;margin:2px 0 6px;min-height:0}.plm:empty{display:none}.plm .plt{font-size:13px;font-weight:700}.pbar.sm{height:auto;margin:0;overflow:visible;flex:0 0 auto}.pbar.sm .pstub{flex-basis:8px;height:12px}.pbar.sm .ptip{flex-basis:10px;height:9px}.pbar.sm .pl i{font-size:10px}
 .plm{gap:8px;margin:0 0 4px}.plm .plt{font-size:12px;font-weight:600;color:var(--mute)}.pls{display:inline-flex;align-items:center;gap:2px;height:24px}.pst{width:7px;height:3px;background:#9aa0a6;border-radius:2px;margin-right:1px}.pln{display:block;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+.pres .plm{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 10px}.pres .plm:empty{display:none}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -452,7 +453,7 @@ function rowHTML(P,w,d,ex,i){
     if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
     return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' '+UL()+' x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' '+UL()+' x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+'</div>';
   }
-  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'"><div class="pres">'+pres+'</div>'+lastHTML(ex,i,w,d)+(isBar(ex)?'<div class="plm" data-plm>'+plateMini(pr.wt)+'</div>':'')+
+  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
   '<div class="grid">'+
   '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
@@ -467,7 +468,7 @@ function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip
 function barW(){return S.barW>0?S.barW:(S.unit==="kg"?20:45)}
 function PLATES(){return S.unit==="kg"?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5]}
 var PLK={25:["#d62828","#fff",86,18],20:["#1d4ed8","#fff",86,16],15:["#facc15","#222",86,14],10:["#16a34a","#fff",86,12],5:["#f8fafc","#222",56,10],2.5:["#16a34a","#fff",44,8],1.25:["#cbd5e1","#222",34,7]};
-var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",78,15],25:["#16a34a","#fff",68,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#cbd5e1","#222",34,7]};
+var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",86,15],25:["#16a34a","#fff",86,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#cbd5e1","#222",34,7]};
 function plateCalc(total){
   var bar=barW();
   if(!(total>0))return{err:"Type a weight to see the plates."};
