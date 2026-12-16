@@ -196,6 +196,7 @@ main{max-width:1320px}
 .pl{flex:0 0 auto;display:flex;align-items:center;justify-content:center;margin-right:2px;border-radius:4px;border:1px solid rgba(0,0,0,.35);box-sizing:border-box;font-weight:800}.pl i{font-style:normal;font-size:10px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:1}
 .ptip{flex:0 0 22px;height:16px;background:#9aa0a6;border-radius:0 3px 3px 0}
 .plm{display:flex;align-items:center;gap:10px;margin:2px 0 6px;min-height:0}.plm:empty{display:none}.plm .plt{font-size:13px;font-weight:700}.pbar.sm{height:auto;margin:0;overflow:visible;flex:0 0 auto}.pbar.sm .pstub{flex-basis:8px;height:12px}.pbar.sm .ptip{flex-basis:10px;height:9px}.pbar.sm .pl i{font-size:10px}
+.plm{gap:8px;margin:0 0 4px}.plm .plt{font-size:12px;font-weight:600;color:var(--mute)}.pls{display:inline-flex;align-items:center;gap:2px}.pst{width:7px;height:3px;background:#9aa0a6;border-radius:2px;margin-right:1px}.pln{display:block;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -557,9 +558,9 @@ function plateVis(total){
 function plateMini(total){
   if(total==null||isNaN(total))return"";
   var c=plateCalc(total);if(c.err)return'<span class="note">'+(total>0?c.err:"")+'</span>';
-  var M=S.unit==="kg"?PLK:PLL,h='<span class="pbar sm"><span class="pstub"></span>';
-  c.plates.forEach(function(p){var m=M[p];h+='<span class="pl" style="background:'+m[0]+';color:'+m[1]+';height:'+Math.round(m[2]*.5)+'px;width:'+Math.max(16,Math.round(m[3]*1.2))+'px" title="'+p+' '+UL()+'"><i>'+p+'</i></span>'});
-  h+='<span class="ptip"></span></span><span class="plt">'+(c.plates.length?c.plates.join(" + ")+' each side':'bar only')+(c.left>0?' <span style="color:var(--warn)">(closest '+c.loaded+')</span>':'')+'</span>';
+  var M=S.unit==="kg"?PLK:PLL,h='<span class="pls"><span class="pst"></span>';
+  c.plates.forEach(function(p){var m=M[p];h+='<span class="pln" style="background:'+m[0]+';height:'+Math.round(8+m[2]*.2)+'px;width:'+(m[3]>=14?5:m[3]>=10?4:3)+'px" title="'+p+' '+UL()+'"></span>'});
+  h+='</span><span class="plt">'+(c.plates.length?c.plates.join(" + "):"bar")+(c.left>0?' <span style="color:var(--warn)">(closest '+c.loaded+')</span>':'')+'</span>';
   return h
 }
 function tmBar(P,w){
