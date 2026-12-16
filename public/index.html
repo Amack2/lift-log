@@ -187,7 +187,7 @@ main{max-width:1320px}
 .rec .vt td.mut{font-size:12px}
 .lastt{font-size:12px;color:var(--mute);margin:2px 0 6px}
 .cf{display:flex;gap:8px;margin:8px 0}.cf>label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.cf input,.cf select{width:100%;box-sizing:border-box;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;color:var(--ink,inherit);margin:0}@media(max-width:520px){.cf{flex-wrap:wrap}.cf>label{flex:1 1 45%}}
-.addrow{display:flex;gap:8px;margin:-4px 0 16px}.addrow .btn{flex:1}
+.addrow{display:flex;gap:8px;margin:12px 0 0}.addrow .btn{flex:1}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -709,7 +709,7 @@ function weekColHTML(D,w){
       h+=sel([["","+ Modifier…"]].concat(MODS.map(function(q){return[q[0],q[0]]})),"",'data-fld="emodadd" '+p)+inp("",'data-fld="emodnew" '+p+' placeholder="or type your own, Enter"')+'</div>';
       h+=inp(ex.note,'data-fld="enote" '+p+' placeholder="Note for the lifter"')+'</div>';
     });
-    h+='</div><div class="addrow"><button class="btn" data-act="faddex" data-d="'+d+'">+ Exercise</button><button class="btn" data-act="faddcardio" data-d="'+d+'">+ Cardio</button></div>';
+    h+='<div class="addrow"><button class="btn" data-act="faddex" data-d="'+d+'">+ Exercise</button><button class="btn" data-act="faddcardio" data-d="'+d+'">+ Cardio</button></div></div>';
   });
   return h+'</div>';
 }
