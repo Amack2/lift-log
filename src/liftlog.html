@@ -468,7 +468,7 @@ function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip
 function barW(){return S.barW>0?S.barW:(S.unit==="kg"?20:45)}
 function PLATES(){return S.unit==="kg"?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5]}
 var PLK={25:["#d62828","#fff",86,18],20:["#1d4ed8","#fff",86,16],15:["#facc15","#222",86,14],10:["#16a34a","#fff",86,12],5:["#f8fafc","#222",56,10],2.5:["#16a34a","#fff",44,8],1.25:["#cbd5e1","#222",34,7]};
-var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",86,15],25:["#16a34a","#fff",86,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#cbd5e1","#222",34,7]};
+var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",86,15],25:["#16a34a","#fff",86,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#16a34a","#fff",34,7]};
 function plateCalc(total){
   var bar=barW();
   if(!(total>0))return{err:"Type a weight to see the plates."};
