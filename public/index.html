@@ -198,6 +198,7 @@ main{max-width:1320px}
 .plm{display:flex;align-items:center;gap:10px;margin:2px 0 6px;min-height:0}.plm:empty{display:none}.plm .plt{font-size:13px;font-weight:700}.pbar.sm{height:auto;margin:0;overflow:visible;flex:0 0 auto}.pbar.sm .pstub{flex-basis:8px;height:12px}.pbar.sm .ptip{flex-basis:10px;height:9px}.pbar.sm .pl i{font-size:10px}
 .plm{gap:8px;margin:0 0 4px}.plm .plt{font-size:12px;font-weight:600;color:var(--mute)}.pls{display:inline-flex;align-items:center;gap:2px;height:24px}.pst{width:7px;height:3px;background:#9aa0a6;border-radius:2px;margin-right:1px}.pln{display:block;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 .pres .plm{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 10px}.pres .plm:empty{display:none}
+.barset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.barrow{display:flex;gap:6px;align-items:center;margin:4px 0}.barrow input{box-sizing:border-box;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;min-width:0}.barrow input[data-barn]{flex:1}.barrow input[data-barw]{width:76px}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -316,7 +317,7 @@ function parseProg(text){
     if(!cd){err(n,"exercise outside a day ('### Tue ...' first)");continue}
     var parts=L.split("|").map(function(s){return s.trim()});
     if(parts.length<2||!parts[0]){err(n,"need: Name | NxR@RPE");continue}
-    var opt={equip:null,group:null,pattern:null,bw:null,lift:null,type:"free",vel:false,note:"",e1rm:null,band:null,mods:[],zone:"",hr:"",mins:null,dist:null,eff:null},groups=[],bad=false;
+    var opt={equip:null,group:null,pattern:null,bw:null,lift:null,type:"free",vel:false,note:"",e1rm:null,band:null,mods:[],zone:"",hr:"",mins:null,dist:null,eff:null,bar:null},groups=[],bad=false;
     parts.slice(2).forEach(function(o){var q;
       if(q=o.match(/^lift\s*=\s*([\w-]+)$/i)){opt.lift=q[1].toLowerCase();opt.type="tm"}
       else if(q=o.match(/^type\s*=\s*(rpe|free|tm)$/i)){if(q[1].toLowerCase()!=="tm")opt.type=q[1].toLowerCase()}
@@ -327,6 +328,7 @@ function parseProg(text){
       else if(q=o.match(/^equip\s*=\s*(.+)$/i))opt.equip=q[1].trim();
       else if(q=o.match(/^mod\s*=\s*(.+)$/i)){var mp=q[1].split(":");opt.mods.push({t:mp[0].trim(),v:(mp.slice(1).join(":")||"").trim()})}
       else if(q=o.match(/^bw(?:\s*=\s*(0|1|yes|no))?$/i))opt.bw=!(q[1]&&/^(0|no)$/i.test(q[1]));
+      else if(q=o.match(/^bar\s*=\s*(.+)$/i))opt.bar=q[1].trim();
       else if(q=o.match(/^zone\s*=\s*(.+)$/i))opt.zone=q[1].trim();
       else if(q=o.match(/^hr\s*=\s*(.+)$/i))opt.hr=q[1].trim();
       else if(q=o.match(/^dist(?:ance)?\s*=\s*(\d+(?:\.\d+)?)\s*(?:km|mi)?$/i))opt.dist=parseFloat(q[1]);
@@ -347,7 +349,7 @@ function parseProg(text){
       groups.push({n:cnt,reps:+q[2],rpe:rp,kind:(q[6]||"set").toLowerCase(),fixed:fx,lo:lo,hi:hi})});
     if(bad)continue;
     cw.forEach(function(w){var day=P.weeks[w][cd.k],c2=day.exercises.filter(function(e){return e.name===parts[0]}).length;
-      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups)),mins:opt.mins,zone:opt.zone,hr:opt.hr,dist:opt.dist,eff:opt.eff};
+      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups)),mins:opt.mins,zone:opt.zone,hr:opt.hr,dist:opt.dist,eff:opt.eff,bar:opt.bar};
       day.exercises.push(finishEx(ex,c2))})
   }
   if(!Object.keys(P.weeks).length&&!P.errors.length)P.errors.push("No weeks found. Start with '## Week 1' and '### Tue Day name'.");
@@ -371,6 +373,7 @@ function ser(P){
         var line=[String(ex.name).replace(/\|/g,"/"),ex.type==="cardio"?(ex.mins||30)+"min":gs];
         if(ex.type==="cardio"){if(ex.dist)line.push("dist="+ex.dist);if(ex.zone)line.push("zone="+ex.zone);if(ex.hr)line.push("hr="+ex.hr);if(ex.eff)line.push("effort="+ex.eff)}
         if(ex.lift)line.push("lift="+ex.lift);else if(ex.type==="rpe")line.push("type=rpe");
+        if(ex.bar)line.push("bar="+String(ex.bar).replace(/\|/g,"/"));
         if(ex.type==="rpe"&&ex.e1rm)line.push("e1rm="+ex.e1rm);
         if(ex.type==="rpe"&&ex.band)line.push("range="+ex.band);
         if(ex.equip)line.push("equip="+ex.equip);
@@ -521,7 +524,7 @@ function rowHTML(P,w,d,ex,i){
     if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
     return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' '+UL()+' x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' '+UL()+' x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+'</div>';
   }
-  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
+  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'" data-xid="'+esc(ex.id)+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt,ex)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
   '<div class="grid">'+
   '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
@@ -532,36 +535,42 @@ function rowHTML(P,w,d,ex,i){
 }
 
 // ---------- plate calculator ----------
-function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip)return ex.equip==="Barbell";var n=String(ex.name||"").toLowerCase();if(/dumbbell|\bdb\b|machine|cable|smith|trap|\bez\b|landmine|kettlebell|band|hack|leg press|pull|chin|dip|seated|lat |goblet|bulgarian|split|lunge|step|pistol|sissy|belt|assisted|jump/.test(n))return false;return /barbell|squat|bench|deadlift|overhead press|military|\bohp\b|\brow\b|hip thrust|clean|snatch|good morning|rdl|romanian/.test(n)}
-function barW(){return S.barW>0?S.barW:(S.unit==="kg"?20:45)}
+function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip)return/^(Barbell|Trap Bar|EZ Bar)$/.test(ex.equip);if(/safety|\bssb\b|trap bar|hex bar|deadlift bar|\bez\b|curl bar/i.test(String(ex.name||"")))return true;var n=String(ex.name||"").toLowerCase();if(/dumbbell|\bdb\b|machine|cable|smith|trap|\bez\b|landmine|kettlebell|band|hack|leg press|pull|chin|dip|seated|lat |goblet|bulgarian|split|lunge|step|pistol|sissy|belt|assisted|jump/.test(n))return false;return /barbell|squat|bench|deadlift|overhead press|military|\bohp\b|\brow\b|hip thrust|clean|snatch|good morning|rdl|romanian/.test(n)}
+function BARS(){if(S.bars&&S.bars.length)return S.bars;return S.unit==="kg"?[{n:"Barbell",w:20},{n:"Women's bar",w:15},{n:"Deadlift bar",w:20},{n:"Safety squat bar",w:30},{n:"Trap bar",w:25},{n:"EZ bar",w:10}]:[{n:"Barbell",w:45},{n:"Women's bar",w:35},{n:"Deadlift bar",w:45},{n:"Safety squat bar",w:65},{n:"Trap bar",w:55},{n:"EZ bar",w:20}]}
+function barByName(n){var l=BARS(),q=String(n||"").trim().toLowerCase();for(var i=0;i<l.length;i++)if(l[i].n.toLowerCase()===q)return l[i];return null}
+function barDefault(){return barByName(S.barDef)||BARS()[0]}
+function barInfer(ex){var n=String(ex&&ex.name||"").toLowerCase(),q=String(ex&&ex.equip||"").toLowerCase();if(/safety|\bssb\b/.test(n))return"Safety squat bar";if(/trap|hex/.test(n+" "+q))return"Trap bar";if(/\bez\b|curl bar/.test(n+" "+q))return"EZ bar";if(/deadlift/.test(n)&&barByName("Deadlift bar")&&!/romanian|rdl|stiff|trap|hex|sumo.*dumbbell/.test(n))return"Deadlift bar";return null}
+function barFor(ex){var b=ex&&ex.bar?barByName(ex.bar):null;if(!b){var i=barInfer(ex);b=i?barByName(i):null}return b||barDefault()}
+function barW(ex){return barFor(ex).w}
+function collarEach(){var m=S.collar||"none";if(m==="comp")return S.unit==="kg"?2.5:5.5;if(m==="custom")return S.collarW>0?S.collarW:0;return 0}
+function barSettingsHTML(){
+  var l=BARS(),h='<div class="barset"><b>Bars and collars</b><p class="note">Used by the plate lines. Bar weights differ between gyms, so edit these to match yours.</p>';
+  l.forEach(function(b,i){h+='<div class="barrow"><input data-barn="'+i+'" value="'+esc(b.n)+'" aria-label="Bar name"><input data-barw="'+i+'" type="number" step="0.5" value="'+b.w+'" aria-label="Bar weight"><span class="note">'+UL()+'</span><button class="link" data-act="barx" data-i="'+i+'">remove</button></div>'});
+  h+='<button class="link" data-act="baradd">+ Add a bar</button>';
+  h+='<label class="f"><span>Default bar</span><select id="s_bardef">'+l.map(function(b){return'<option value="'+esc(b.n)+'"'+(b.n===barDefault().n?" selected":"")+'>'+esc(b.n)+'</option>'}).join("")+'</select></label>';
+  var cm=S.collar||"none";
+  h+='<label class="f"><span>Collars (each side, counted in the loaded weight)</span><select id="s_collar"><option value="none"'+(cm==="none"?" selected":"")+'>None</option><option value="comp"'+(cm==="comp"?" selected":"")+'>Competition collars (2.5 kg each)</option><option value="custom"'+(cm==="custom"?" selected":"")+'>Custom weight</option></select></label>';
+  if(cm==="custom")h+='<label class="f"><span>Weight of one collar ('+UL()+')</span><input id="s_collarw" type="number" step="0.25" value="'+(S.collarW||"")+'"></label>';
+  return h+'</div>'
+}
 function PLATES(){return S.unit==="kg"?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5]}
 var PLK={25:["#d62828","#fff",86,18],20:["#1d4ed8","#fff",86,16],15:["#facc15","#222",86,14],10:["#16a34a","#fff",86,12],5:["#f8fafc","#222",56,10],2.5:["#d62828","#fff",44,8],1.25:["#cbd5e1","#222",34,7]};
 var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",86,15],25:["#16a34a","#fff",86,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#16a34a","#fff",34,7]};
-function plateCalc(total){
-  var bar=barW();
+function plateCalc(total,ex){
+  var bar=barW(ex),col=collarEach();
   if(!(total>0))return{err:"Type a weight to see the plates."};
-  if(total<bar)return{err:"That is lighter than the "+bar+" "+UL()+" bar."};
-  var r=(total-bar)/2,per=r,out=[];
+  if(total<bar+2*col)return{err:"Lighter than the bar"+(col?" and collars":"")+" ("+(bar+2*col)+" "+UL()+")."};
+  var r=(total-bar-2*col)/2,per=r,out=[];
   PLATES().forEach(function(p){var n=Math.floor((r+1e-9)/p);for(var i=0;i<n;i++)out.push(p);r-=n*p});
   r=Math.round(r*1000)/1000;
-  return{plates:out,per:per,left:r,loaded:Math.round((total-2*r)*100)/100}
+  return{plates:out,per:per,left:r,loaded:Math.round((total-2*r)*100)/100,col:col}
 }
-function plateVis(total){
-  var c=plateCalc(total);if(c.err)return'<p class="note">'+c.err+'</p>';
-  var M=S.unit==="kg"?PLK:PLL;
-  var h='<div class="pbar"><span class="pstub"></span>';
-  c.plates.forEach(function(p){var m=M[p];h+='<span class="pl" style="background:'+m[0]+';color:'+m[1]+';height:'+m[2]+'px;width:'+m[3]+'px" title="'+p+' '+UL()+'"><i>'+p+'</i></span>'});
-  h+='<span class="ptip"></span></div>';
-  h+='<p class="note"><b>Each side:</b> '+(c.plates.length?c.plates.join(" + "):"no plates, bar only")+' · bar '+barW()+' '+UL()+'</p>';
-  if(c.left>0)h+='<p class="note" style="color:var(--warn)">Closest you can load is '+c.loaded+' '+UL()+' ('+Math.round((total-c.loaded)*100)/100+' '+UL()+' short).</p>';
-  return h
-}
-function plateMini(total){
+function plateMini(total,ex){
   if(total==null||isNaN(total))return"";
-  var c=plateCalc(total);if(c.err)return'<span class="note">'+(total>0?c.err:"")+'</span>';
-  var M=S.unit==="kg"?PLK:PLL,h='<span class="pls"><span class="pst"></span>';
+  var c=plateCalc(total,ex);if(c.err)return'<span class="note">'+(total>0?c.err:"")+'</span>';
+  var M=S.unit==="kg"?PLK:PLL,h='<span class="pls"><span class="pst" title="'+esc(barFor(ex).n)+', '+barW(ex)+' '+UL()+'"></span>';
   c.plates.forEach(function(p){var m=M[p];h+='<span class="pln" style="background:'+m[0]+';height:'+Math.round(m[2]*.26)+'px;width:4px" title="'+p+' '+UL()+'"></span>'});
-  h+='</span>'+(c.left>0?'<span class="plt" style="color:var(--warn)" title="Closest weight you can load">≈ '+c.loaded+'</span>':'');
+  if(c.col)h+='<span class="pln" style="background:#6b7280;height:12px;width:3px;margin-left:2px" title="Collar"></span>';h+='</span>'+(c.left>0?'<span class="plt" style="color:var(--warn)" title="Closest weight you can load">≈ '+c.loaded+'</span>':'');
   return h
 }
 function tmBar(P,w){
@@ -633,7 +642,7 @@ function logCardio(k,el){
   st.sets[k]={ex:fullName(o.ex),exm:dispName(o.ex),cardio:true,kind:"Cardio",n:1,min:mins,dist:dist,hr:hr,rpe:eff,at:new Date().toISOString()};
   saveSess(ui.week,ui.day);lastLog=Date.now();rerenderRow(k);refreshCounts()}
 function hasVel(){return S.hasVel!==false}
-function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label><label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label><label class="f"><span>Barbell weight (used by the plate calculator)</span><select id="s_bar">'+(S.unit==="kg"?[20,15,10]:[45,35,25]).map(function(b){return'<option value="'+b+'"'+(b===barW()?" selected":"")+'>'+b+' '+UL()+'</option>'}).join("")+'</select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
+function todaySettings(){return'<details class="card setd" style="margin-top:14px"'+(ui.setOpen?' open':'')+'><summary><b>Settings</b></summary><label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label><label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label>'+barSettingsHTML()+'<label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label><label class="f"><span>Bodyweight (lb), used for pull-ups, dips and other bodyweight exercises</span><input type="number" id="s_bw" value="'+esc(S.bw)+'"></label><label class="f"><span><input type="checkbox" id="s_hasvel"'+(hasVel()?" checked":"")+'> I have a bar velocity tracker (shows an m/s box when logging)</span></label><div style="margin-top:10px"><b>Backup</b><p class="note">Saves everything (programs, logged sessions, bodyweight history) as one file you can keep.</p><button class="btn" data-act="backup">Back up my data</button><div id="bkbox"></div></div>'+(hasVel()?'<label class="f"><span><input type="checkbox" id="s_vel"'+(S.reqVel?" checked":"")+'> Require bar speed on exercises that ask for it</span></label>':'')+'</details>'}
 function pickDay(dl){
   if(!dl.length)return null;
   var a=new Date(S.start+"T00:00:00"),n=Math.floor((new Date()-a)/86400000),t=DORDER[((n%7)+7)%7];
@@ -742,6 +751,7 @@ function weekColHTML(D,w){
       var gl=GROUPS.slice();if(gl.indexOf(groupOf(ex))<0)gl.push(groupOf(ex));
       h+=sel(gl.map(function(g){return[g,g]}),groupOf(ex),'data-fld="egroup" title="Muscle group" '+p);
       h+=sel([["","No pattern"]].concat(PATTERNS.map(function(g){return[g,g]})),patternOf(ex)||"",'data-fld="epattern" title="Movement pattern" '+p);
+      if(isBar(ex))h+=sel([["","Bar: auto ("+barFor({name:ex.name,equip:ex.equip}).n+")"]].concat(BARS().map(function(b){return[b.n,b.n+" ("+b.w+" "+UL()+")"]})),ex.bar||"",'data-fld="ebar" title="Bar used by the plate lines" '+p);
       h+='</div><div class="grp hd"><span>Weight</span><span>Sets</span><span>Reps</span><span>RPE</span><span>Type</span><span></span></div>';
       ex.groups.forEach(function(g,gi){
         var q=p+' data-g="'+gi+'"',mode=g.fixed!=null?"fixed":g.lo!=null?"range":"auto";
@@ -866,6 +876,7 @@ function formField(t){
   else if(f==="edupto"){if(t.value){dupEx(d,+t.dataset.e,t.value)}return}
   else if(f==="emove"){if(t.value){moveEx(d,+t.dataset.e,t.value,null)}return}
   else if(f==="emins")ex.mins=Math.max(1,Math.min(600,parseInt(t.value,10)||1));
+  else if(f==="ebar"){ex.bar=t.value||null}
   else if(f==="ezone")ex.zone=t.value.trim();
   else if(f==="edist"){var dv=parseFloat(t.value);ex.dist=dv>0?Math.min(1000,dv):null}
   else if(f==="eeff"){var ev=parseFloat(t.value);ex.eff=ev>=1&&ev<=10?Math.round(ev*2)/2:null}
@@ -1038,7 +1049,7 @@ async function addAct(){
 }
 function settingsHTML(){
   return '<section class="card"><h3>Settings</h3>'+'<label class="f"><span>Weekly cardio target in minutes (a program\'s own target overrides this)</span><input type="number" id="s_ctarget" value="'+esc(S.cardioTarget||"")+'" placeholder="none"></label>'+'<label class="f"><span>Weight unit (labels and rounding only, it does not convert numbers you already entered)</span><select id="s_unit"><option value="lb"'+(S.unit!=="kg"?" selected":"")+'>lb</option><option value="kg"'+(S.unit==="kg"?" selected":"")+'>kg</option></select></label>'+
-  '<label class="f"><span>Barbell weight (used by the plate calculator)</span><select id="s_bar">'+(S.unit==="kg"?[20,15,10]:[45,35,25]).map(function(b){return'<option value="'+b+'"'+(b===barW()?" selected":"")+'>'+b+' '+UL()+'</option>'}).join("")+'</select></label><label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label>'+
+  ''+barSettingsHTML()+'<label class="f"><span>Program start date (Week 1 begins this week)</span><input type="date" id="s_start" value="'+esc(S.start)+'"></label>'+
   '<label class="f"><span>Bench e1RM (lb) - used when a program has no base line</span><input type="number" id="s_bench" value="'+S.bench+'"></label>'+
   '<label class="f"><span>Deadlift e1RM (lb)</span><input type="number" id="s_deadlift" value="'+S.deadlift+'"></label>'+
   '<label class="f"><span>High bar squat e1RM (lb) - a starting guess, change it</span><input type="number" id="s_squat" value="'+S.squat+'"></label>'+
@@ -1234,6 +1245,8 @@ document.addEventListener("click",function(e){
   if(t.id==="tmr"){lastLog=Date.now();return}
   var a=t.dataset.act;if(!a)return;
   if(a.charAt(0)==="f"&&a!=="fin"&&ui.D){formAction(a,t);return}
+  if(a==="baradd"){var bl2=BARS().map(function(b){return{n:b.n,w:b.w}});bl2.push({n:"New bar",w:S.unit==="kg"?20:45});S.bars=bl2;saveSettings();ui.setOpen=true;render();return}
+  if(a==="barx"){var bl3=BARS().map(function(b){return{n:b.n,w:b.w}});if(bl3.length>1){var gone=bl3.splice(+t.dataset.i,1)[0];S.bars=bl3;if(S.barDef===gone.n)S.barDef=null;saveSettings();ui.setOpen=true;render()}return}
   if(a==="wk"){var P=activeP();ui.week=Math.max(1,Math.min(P?maxWeek(P):12,ui.week+parseInt(t.dataset.v,10)));ui.weekSet=true;ui.day=null;render()}
   else if(a==="day"){ui.day=t.dataset.v;render()}
   else if(a==="log"){logSet(t.dataset.k,t.closest(".set"))}
@@ -1273,7 +1286,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("toggle",function(e){if(e.target.classList&&e.target.classList.contains("blk"))ui.blkOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("rec")){ui.recOpen=e.target.open;if(e.target.open)refreshRec()}else if(e.target.classList&&e.target.classList.contains("vol"))ui.volOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("setd"))ui.setOpen=e.target.open},true);
 var profT=null;
-document.addEventListener("input",function(e){var wt0=e.target.dataset&&e.target.dataset.f==="wt";if(wt0){var sm=e.target.closest(".set"),pm=sm&&sm.querySelector("[data-plm]");if(pm){var wv=parseFloat(e.target.value);pm.innerHTML=plateMini(isNaN(wv)?(sm.dataset.pw?+sm.dataset.pw:null):wv)}}
+document.addEventListener("input",function(e){var wt0=e.target.dataset&&e.target.dataset.f==="wt";if(wt0){var sm=e.target.closest(".set"),pm=sm&&sm.querySelector("[data-plm]");if(pm){var wv=parseFloat(e.target.value);var pex=exs(activeP(),ui.week,ui.day).filter(function(x){return x.id===sm.dataset.xid})[0];pm.innerHTML=plateMini(isNaN(wv)?(sm.dataset.pw?+sm.dataset.pw:null):wv,pex)}}
   var q=e.target,qi=q&&q.id;if(qi&&qi.indexOf("p_")===0&&q.type!=="checkbox"){S.prof=Object.assign({},S.prof||{});S.prof[qi.slice(2)]=q.value;clearTimeout(profT);profT=setTimeout(saveSettings,700)}
   var tf=e.target.dataset&&e.target.dataset.fld;if(ui.D&&(tf==="greps"||tf==="grpe"||tf==="gn"||tf==="tm"||tf==="bw"||tf==="eband"||tf==="ee1")){formField(e.target);return}
   var el=e.target.closest(".set");
@@ -1287,8 +1300,11 @@ document.addEventListener("change",function(e){
     if(v>50&&v<1500)S.tmo[S.active][ui.week][l]=v;else delete S.tmo[S.active][ui.week][l];
     saveSettings();render();return}
   if(id==="s_ctarget"){var cv=parseInt(t.value,10);S.cardioTarget=cv>0&&cv<3000?cv:0;saveSettings();render();return}
-  if(id==="s_bar"){S.barW=parseFloat(t.value)||0;saveSettings();render();return}
-  if(id==="s_unit"){S.unit=t.value==="kg"?"kg":"lb";S.barW=0;ui.plW={};saveSettings();render();return}
+  if(t.dataset.barn!=null||t.dataset.barw!=null){var bi=+(t.dataset.barn!=null?t.dataset.barn:t.dataset.barw),bl=BARS().map(function(b){return{n:b.n,w:b.w}});if(bl[bi]){if(t.dataset.barn!=null){var nn=t.value.trim();if(nn)bl[bi].n=nn}else{var bv=parseFloat(t.value);if(bv>=0&&bv<100)bl[bi].w=bv}}S.bars=bl;saveSettings();ui.setOpen=true;render();return}
+  if(id==="s_bardef"){S.barDef=t.value;saveSettings();ui.setOpen=true;render();return}
+  if(id==="s_collar"){S.collar=t.value;saveSettings();ui.setOpen=true;render();return}
+  if(id==="s_collarw"){var cw=parseFloat(t.value);S.collarW=cw>=0&&cw<20?cw:0;saveSettings();ui.setOpen=true;render();return}
+  if(id==="s_unit"){S.unit=t.value==="kg"?"kg":"lb";S.bars=null;S.barDef=null;ui.plW={};saveSettings();render();return}
   if(id==="s_start"){S.start=t.value||DEF.start}
   else if(id==="s_bench"||id==="s_deadlift"||id==="s_squat"){var v2=parseFloat(t.value);if(v2>100&&v2<1500)S[id.slice(2)]=v2}
   else if(id&&id.indexOf("p_")===0){S.prof=Object.assign({},S.prof||{});S.prof[id.slice(2)]=t.type==="checkbox"?t.checked:t.value}
@@ -1411,7 +1427,7 @@ weigh:"Log today's bodyweight.",exp:"Download every logged set as a CSV for Goog
 copy:"Copy the text to your clipboard.",ms_save:"Save this measurement.",addact:"Log an activity outside the program (run, bike, judo and so on)."};
 var F={eequip:"Equipment used. Helps with smart-fill and the weight you start from. Options: barbell, dumbbell, machine, cable and more.",
 etype:"How the exercise is prescribed. Free entry: sets x reps, lifter picks the weight. Training max: weight is worked out from a % or RPE chart. Pure RPE: weight from an estimated 1RM and target RPE.",
-emove:"Move this exercise to another day.",edupto:"Copy this exercise, with all its sets, to a day of this week. Pick Same day to put the copy right below.",edist:"Optional distance target. Shown to the lifter and logged against.",eeff:"Optional target effort from 1 (very easy) to 10 (all out).",emins:"Planned minutes for this cardio block.",ezone:"Intensity zone: 1 very easy up to 5 max effort. Leave on Any for no target.",
+ebar:"Which bar the plate lines assume for this exercise. Auto picks a safety squat, trap, EZ or deadlift bar from the name, otherwise your default bar. Edit bar weights in Settings.",emove:"Move this exercise to another day.",edupto:"Copy this exercise, with all its sets, to a day of this week. Pick Same day to put the copy right below.",edist:"Optional distance target. Shown to the lifter and logged against.",eeff:"Optional target effort from 1 (very easy) to 10 (all out).",emins:"Planned minutes for this cardio block.",ezone:"Intensity zone: 1 very easy up to 5 max effort. Leave on Any for no target.",
 ehr:"Optional target heart rate, e.g. 130-145.",ename:"Exercise name. Start typing to search. Add modifiers like pause or tempo below.",enote:"Note shown to the lifter under this exercise.",
 dtitle:"Name of this training day, e.g. Heavy bench.",gn:"Number of sets.",greps:"Reps per set.",grpe:"Target effort (RPE 5 to 10, half steps allowed). Leave empty for no target.",
 gkind:"Set type: top set, back-off or regular set.",gmode:"How the weight is chosen: from the chart, a fixed weight, a range, or the lifter's choice.",
