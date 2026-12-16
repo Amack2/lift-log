@@ -1321,6 +1321,50 @@ render();
   dbChecked=true;if(!dbOK)render();
 })();
 
+/* hover help for builder controls */
+(function(){
+var A={faddex:"Add an exercise to this day. Starts as free entry (sets x reps), then you can switch it to training max, pure RPE or cardio.",
+faddcardio:"Add a timed cardio block (walk, bike, row and so on). The lifter logs minutes, distance, heart rate and effort. Choose minutes, intensity zone and an optional heart rate target.",
+fadday:"Turn this day into a training day. It starts with one blank exercise.",frest:"Mark this day as a rest day. Nothing is logged on it.",
+fdelday:"Clear this day completely (removes its exercises).",ftog:"Expand or minimize this exercise card.",
+fdup:"Duplicate this exercise right below itself, including its sets.",fdelex:"Remove this exercise from the day.",
+fup:"Move this exercise up one spot.",fdn:"Move this exercise down one spot.",faddg:"Add another set group, e.g. top set then back-off sets at a different RPE or weight.",
+fdelg:"Remove this set group.",fdelmod:"Remove this modifier (like pause or tempo) from the exercise name.",
+faddw:"Add a copy of this week right after it.",fdelw:"Delete this week from the program.",faddd:"Add a deload week after the last week of this block.",
+fdloff:"Turn this deload back into a normal training week.",fdlre:"Recalculate this deload's sets from the week before.",
+fnewb:"Group weeks into a named block (hypertrophy, strength or peak).",fungb:"Remove the block label but keep all of its weeks.",
+fcols:"Show several weeks side by side so you can compare them.",fcolall:"Minimize every exercise card to a one-line summary.",fexpall:"Expand every exercise card.",
+fwk:"Jump to this week.",savep:"Save this program.",cancelp:"Close without saving.",dupp:"Make a full copy of this program.",delp:"Delete this program for good.",
+newp:"Start a new program.",edit:"Edit this program.",activate:"Make this the program you are training.",backup:"Download everything as one backup file.",
+logc:"Save this cardio session with the minutes, distance, heart rate and effort you entered.",log:"Save this set.",undo:"Undo this log so you can enter it again.",
+skipc:"Skip this exercise and give a reason.",skipo:"Skip this set and give a reason.",fin:"Finish the session. Every set must be logged or skipped first.",
+weigh:"Log today's bodyweight.",exp:"Download every logged set as a CSV for Google Sheets.",expact:"Download activities and cardio as a CSV.",expx:"Download this export as a CSV.",
+copy:"Copy the text to your clipboard.",ms_save:"Save this measurement.",addact:"Log an activity outside the program (run, bike, judo and so on)."};
+var F={eequip:"Equipment used. Helps with smart-fill and the weight you start from. Options: barbell, dumbbell, machine, cable and more.",
+etype:"How the exercise is prescribed. Free entry: sets x reps, lifter picks the weight. Training max: weight is worked out from a % or RPE chart. Pure RPE: weight from an estimated 1RM and target RPE. Cardio (timed): minutes, zone and heart rate.",
+emove:"Move this exercise to another day.",emins:"Planned minutes for this cardio block.",ezone:"Intensity zone: 1 very easy up to 5 max effort. Leave on Any for no target.",
+ehr:"Optional target heart rate, e.g. 130-145.",ename:"Exercise name. Start typing to search. Add modifiers like pause or tempo below.",enote:"Note shown to the lifter under this exercise.",
+dtitle:"Name of this training day, e.g. Heavy bench.",gn:"Number of sets.",greps:"Reps per set.",grpe:"Target effort (RPE 5 to 10, half steps allowed). Leave empty for no target.",
+gkind:"Set type: top set, back-off or regular set.",gmode:"How the weight is chosen: from the chart, a fixed weight, a range, or the lifter's choice.",
+gfixed:"Fixed weight for these sets.",glo:"Lowest weight in the range.",ghi:"Highest weight in the range.",
+egroup:"Muscle group, used for the volume and recovery check.",epattern:"Movement pattern, e.g. squat, hinge, push or pull.",
+elift:"Which main lift's training max this exercise follows.",ee1:"Starting estimated 1RM for pure RPE exercises.",eband:"Range as a percent around the target (default 5).",
+evel:"Ask the lifter to log bar speed (m/s) for this exercise.",ebw:"Bodyweight exercise. Added weight is logged on top of bodyweight.",
+emodadd:"Add a modifier to the exercise name (pause, tempo, close grip and so on).",emodnew:"Type your own modifier and press Enter.",
+name:"Program name.",bw:"Athlete bodyweight, used for bodyweight exercises.",ctarget:"Weekly cardio target in minutes. Shows as a dashed line on the History chart.",
+blen:"How many weeks are in this block.",bname:"Name of this block.",bphase:"Block phase: hypertrophy, strength or peak. Used for volume landmarks.",
+dlsets:"Percent of last week's sets kept in this deload.",dlload:"Weight as a percent of the week before.",recph:"Block phase used for the recovery check."};
+function opts(el){return el.tagName==="SELECT"?" Options: "+[].map.call(el.options,function(o){return o.text}).filter(Boolean).join(", ")+".":""}
+function tip(root){
+ [].forEach.call(root.querySelectorAll("[data-act]"),function(el){var t=A[el.getAttribute("data-act")];if(t&&el.getAttribute("data-tip")!==t){el.setAttribute("title",t);el.setAttribute("data-tip",t)}});
+ [].forEach.call(root.querySelectorAll("[data-fld]"),function(el){var k=el.getAttribute("data-fld"),t=F[k];if(t){var full=t+(/Options:/.test(t)?"":opts(el));if(el.getAttribute("data-tip")!==full){el.setAttribute("title",full);el.setAttribute("data-tip",full)}}});
+ [].forEach.call(root.querySelectorAll("label:has(input[data-fld]), label:has(select[data-fld])"),function(){});
+}
+var q=0;function run(){q=0;tip(document)}
+new MutationObserver(function(){if(!q)q=requestAnimationFrame(run)}).observe(document.body,{childList:true,subtree:true});
+run();
+})();
+
 document.addEventListener("change",function(e){var t=e.target;if(!t||t.id!=="rfile"||!t.files||!t.files[0])return;var f=t.files[0],rd=new FileReader();
   rd.onload=async function(){var bx=document.getElementById("bkbox");function say(m){alert(m)}
     try{var j=JSON.parse(rd.result);if(!j||typeof j!=="object"||(!j.programs&&!j.sessions&&!j.settings))throw 0;
