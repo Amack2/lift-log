@@ -195,7 +195,7 @@ main{max-width:1320px}
 .plm{display:flex;align-items:center;gap:10px;margin:2px 0 6px;min-height:0}.plm:empty{display:none}.plm .plt{font-size:13px;font-weight:700}.pbar.sm{height:auto;margin:0;overflow:visible;flex:0 0 auto}.pbar.sm .pstub{flex-basis:8px;height:12px}.pbar.sm .ptip{flex-basis:10px;height:9px}.pbar.sm .pl i{font-size:10px}
 .plm{gap:8px;margin:0 0 4px}.plm .plt{font-size:12px;font-weight:600;color:var(--mute)}.pls{display:inline-flex;align-items:center;gap:2px;height:24px}.pst{width:7px;height:3px;background:#9aa0a6;border-radius:2px;margin-right:1px}.pln{display:block;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 .pres .plm{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 10px}.pres .plm:empty{display:none}
-.barset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.barrow{display:flex;gap:6px;align-items:center;margin:4px 0}.barrow input{box-sizing:border-box;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;min-width:0}.barrow input[data-barn]{flex:1}.barrow input[data-barw]{width:76px}
+.barset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.barrow{display:flex;gap:6px;align-items:center;margin:4px 0}.barrow input{box-sizing:border-box;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;min-width:0}.barrow input[data-barn]{flex:1}.barc{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--mute);white-space:nowrap}.barrow input[type=checkbox]{width:auto;height:auto}.barrow input[data-barw]{width:76px}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -468,7 +468,8 @@ function rowHTML(P,w,d,ex,i){
 
 // ---------- plate calculator ----------
 function isBar(ex){if(!ex||ex.type==="cardio"||isBw(ex))return false;if(ex.equip)return/^(Barbell|Trap Bar|EZ Bar)$/.test(ex.equip);if(/safety|\bssb\b|trap bar|hex bar|deadlift bar|\bez\b|curl bar/i.test(String(ex.name||"")))return true;var n=String(ex.name||"").toLowerCase();if(/dumbbell|\bdb\b|machine|cable|smith|trap|\bez\b|landmine|kettlebell|band|hack|leg press|pull|chin|dip|seated|lat |goblet|bulgarian|split|lunge|step|pistol|sissy|belt|assisted|jump/.test(n))return false;return /barbell|squat|bench|deadlift|overhead press|military|\bohp\b|\brow\b|hip thrust|clean|snatch|good morning|rdl|romanian/.test(n)}
-function BARS(){if(S.bars&&S.bars.length)return S.bars;return S.unit==="kg"?[{n:"Barbell",w:20},{n:"Women's bar",w:15},{n:"Deadlift bar",w:20},{n:"Safety squat bar",w:30},{n:"Trap bar",w:25},{n:"EZ bar",w:10}]:[{n:"Barbell",w:45},{n:"Women's bar",w:35},{n:"Deadlift bar",w:45},{n:"Safety squat bar",w:65},{n:"Trap bar",w:55},{n:"EZ bar",w:20}]}
+function BARS(){if(S.bars&&S.bars.length)return S.bars;return S.unit==="kg"?[{n:"Barbell",w:20},{n:"Women's bar",w:15},{n:"Deadlift bar",w:20},{n:"Safety squat bar",w:30,c:false},{n:"Trap bar",w:25,c:false},{n:"EZ bar",w:10,c:false}]:[{n:"Barbell",w:45},{n:"Women's bar",w:35},{n:"Deadlift bar",w:45},{n:"Safety squat bar",w:65,c:false},{n:"Trap bar",w:55,c:false},{n:"EZ bar",w:20,c:false}]}
+function barUsesCollars(b){return b&&b.c!=null?!!b.c:!/safety|ssb|trap|hex|\bez\b|curl/i.test(b?b.n:"")}
 function barByName(n){var l=BARS(),q=String(n||"").trim().toLowerCase();for(var i=0;i<l.length;i++)if(l[i].n.toLowerCase()===q)return l[i];return null}
 function barDefault(){return barByName(S.barDef)||BARS()[0]}
 function barInfer(ex){var n=String(ex&&ex.name||"").toLowerCase(),q=String(ex&&ex.equip||"").toLowerCase();if(/safety|\bssb\b/.test(n))return"Safety squat bar";if(/trap|hex/.test(n+" "+q))return"Trap bar";if(/\bez\b|curl bar/.test(n+" "+q))return"EZ bar";if(/deadlift/.test(n)&&barByName("Deadlift bar")&&!/romanian|rdl|stiff|trap|hex|sumo.*dumbbell/.test(n))return"Deadlift bar";return null}
@@ -476,8 +477,8 @@ function barFor(ex){var b=ex&&ex.bar?barByName(ex.bar):null;if(!b){var i=barInfe
 function barW(ex){return barFor(ex).w}
 function collarEach(){var m=S.collar||"none";if(m==="comp")return S.unit==="kg"?2.5:5.5;if(m==="custom")return S.collarW>0?S.collarW:0;return 0}
 function barSettingsHTML(){
-  var l=BARS(),h='<div class="barset"><b>Bars and collars</b><p class="note">Used by the plate lines. Bar weights differ between gyms, so edit these to match yours.</p>';
-  l.forEach(function(b,i){h+='<div class="barrow"><input data-barn="'+i+'" value="'+esc(b.n)+'" aria-label="Bar name"><input data-barw="'+i+'" type="number" step="0.5" value="'+b.w+'" aria-label="Bar weight"><span class="note">'+UL()+'</span><button class="link" data-act="barx" data-i="'+i+'">remove</button></div>'});
+  var l=BARS(),h='<div class="barset"><b>Bars and collars</b><p class="note">Used by the plate lines. Bar weights differ between gyms, so edit these to match yours. Tick "collars" for the bars you clip them on.</p>';
+  l.forEach(function(b,i){h+='<div class="barrow"><input data-barn="'+i+'" value="'+esc(b.n)+'" aria-label="Bar name"><input data-barw="'+i+'" type="number" step="0.5" value="'+b.w+'" aria-label="Bar weight"><span class="note">'+UL()+'</span><label class="barc" title="Use collars on this bar"><input type="checkbox" data-barc="'+i+'"'+(barUsesCollars(b)?' checked':'')+'> collars</label><button class="link" data-act="barx" data-i="'+i+'">remove</button></div>'});
   h+='<button class="link" data-act="baradd">+ Add a bar</button>';
   h+='<label class="f"><span>Default bar</span><select id="s_bardef">'+l.map(function(b){return'<option value="'+esc(b.n)+'"'+(b.n===barDefault().n?" selected":"")+'>'+esc(b.n)+'</option>'}).join("")+'</select></label>';
   var cm=S.collar||"none";
@@ -489,7 +490,7 @@ function PLATES(){return S.unit==="kg"?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2
 var PLK={25:["#d62828","#fff",86,18],20:["#1d4ed8","#fff",86,16],15:["#facc15","#222",86,14],10:["#16a34a","#fff",86,12],5:["#f8fafc","#222",56,10],2.5:["#d62828","#fff",44,8],1.25:["#cbd5e1","#222",34,7]};
 var PLL={45:["#1d4ed8","#fff",86,18],35:["#facc15","#222",86,15],25:["#16a34a","#fff",86,13],10:["#f8fafc","#222",56,10],5:["#d62828","#fff",44,8],2.5:["#16a34a","#fff",34,7]};
 function plateCalc(total,ex){
-  var bar=barW(ex),col=collarEach();
+  var bar=barW(ex),col=barUsesCollars(barFor(ex))?collarEach():0;
   if(!(total>0))return{err:"Type a weight to see the plates."};
   if(total<bar+2*col)return{err:"Lighter than the bar"+(col?" and collars":"")+" ("+(bar+2*col)+" "+UL()+")."};
   var r=(total-bar-2*col)/2,per=r,out=[];
@@ -1176,8 +1177,8 @@ document.addEventListener("click",function(e){
   if(t.id==="tmr"){lastLog=Date.now();return}
   var a=t.dataset.act;if(!a)return;
   if(a.charAt(0)==="f"&&a!=="fin"&&ui.D){formAction(a,t);return}
-  if(a==="baradd"){var bl2=BARS().map(function(b){return{n:b.n,w:b.w}});bl2.push({n:"New bar",w:S.unit==="kg"?20:45});S.bars=bl2;saveSettings();ui.setOpen=true;render();return}
-  if(a==="barx"){var bl3=BARS().map(function(b){return{n:b.n,w:b.w}});if(bl3.length>1){var gone=bl3.splice(+t.dataset.i,1)[0];S.bars=bl3;if(S.barDef===gone.n)S.barDef=null;saveSettings();ui.setOpen=true;render()}return}
+  if(a==="baradd"){var bl2=BARS().map(function(b){return{n:b.n,w:b.w,c:barUsesCollars(b)}});bl2.push({n:"New bar",w:S.unit==="kg"?20:45,c:true});S.bars=bl2;saveSettings();ui.setOpen=true;render();return}
+  if(a==="barx"){var bl3=BARS().map(function(b){return{n:b.n,w:b.w,c:barUsesCollars(b)}});if(bl3.length>1){var gone=bl3.splice(+t.dataset.i,1)[0];S.bars=bl3;if(S.barDef===gone.n)S.barDef=null;saveSettings();ui.setOpen=true;render()}return}
   if(a==="wk"){var P=activeP();ui.week=Math.max(1,Math.min(P?maxWeek(P):12,ui.week+parseInt(t.dataset.v,10)));ui.weekSet=true;ui.day=null;render()}
   else if(a==="day"){ui.day=t.dataset.v;render()}
   else if(a==="log"){logSet(t.dataset.k,t.closest(".set"))}
@@ -1229,7 +1230,8 @@ document.addEventListener("change",function(e){
     if(v>50&&v<1500)S.tmo[S.active][ui.week][l]=v;else delete S.tmo[S.active][ui.week][l];
     saveSettings();render();return}
   if(id==="s_ctarget"){var cv=parseInt(t.value,10);S.cardioTarget=cv>0&&cv<3000?cv:0;saveSettings();render();return}
-  if(t.dataset.barn!=null||t.dataset.barw!=null){var bi=+(t.dataset.barn!=null?t.dataset.barn:t.dataset.barw),bl=BARS().map(function(b){return{n:b.n,w:b.w}});if(bl[bi]){if(t.dataset.barn!=null){var nn=t.value.trim();if(nn)bl[bi].n=nn}else{var bv=parseFloat(t.value);if(bv>=0&&bv<100)bl[bi].w=bv}}S.bars=bl;saveSettings();ui.setOpen=true;render();return}
+  if(t.dataset.barc!=null){var bl4=BARS().map(function(b){return{n:b.n,w:b.w,c:barUsesCollars(b)}});if(bl4[+t.dataset.barc])bl4[+t.dataset.barc].c=t.checked;S.bars=bl4;saveSettings();ui.setOpen=true;render();return}
+  if(t.dataset.barn!=null||t.dataset.barw!=null){var bi=+(t.dataset.barn!=null?t.dataset.barn:t.dataset.barw),bl=BARS().map(function(b){return{n:b.n,w:b.w,c:barUsesCollars(b)}});if(bl[bi]){if(t.dataset.barn!=null){var nn=t.value.trim();if(nn)bl[bi].n=nn}else{var bv=parseFloat(t.value);if(bv>=0&&bv<100)bl[bi].w=bv}}S.bars=bl;saveSettings();ui.setOpen=true;render();return}
   if(id==="s_bardef"){S.barDef=t.value;saveSettings();ui.setOpen=true;render();return}
   if(id==="s_collar"){S.collar=t.value;saveSettings();ui.setOpen=true;render();return}
   if(id==="s_collarw"){var cw=parseFloat(t.value);S.collarW=cw>=0&&cw<20?cw:0;saveSettings();ui.setOpen=true;render();return}
