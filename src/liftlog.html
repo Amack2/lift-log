@@ -197,7 +197,7 @@ main{max-width:1320px}
 .pres .plm{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 10px}.pres .plm:empty{display:none}
 .barset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.barrow{display:flex;gap:6px;align-items:center;margin:4px 0}.barrow input{box-sizing:border-box;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;min-width:0}.barrow input[data-barn]{flex:1}.barc{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--mute);white-space:nowrap}.barrow input[type=checkbox]{width:auto;height:auto}.barrow input[data-barw]{width:76px}
 .trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.tmv{font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;min-width:64px}.trow input{width:64px;box-sizing:border-box;height:42px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;text-align:center}.tstop{background:var(--bad);color:#fff}
-</style>
+textarea.xn2{width:100%;min-height:0;box-sizing:border-box;margin-top:6px;padding:8px 10px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical}</style>
 <header>
   <h1>Lift Log</h1>
   <div class="sub" id="sub">Coach writes it, lifter logs it <span id="sv" class="svp"></span></div>
@@ -553,6 +553,7 @@ function tmBar(P,w){
   order.forEach(function(l){var ov=S.tmo&&S.tmo[S.active]&&S.tmo[S.active][w]&&S.tmo[S.active][w][l];h+='<label class="f"><span>'+esc(used[l])+(BWK[l]?' ('+UL()+', total)':' ('+UL()+')')+(ov?" · edited":"")+'</span><input type="number" inputmode="decimal" data-tm="'+esc(l)+'" value="'+tmFor(P,w,l)+'"></label>'});
   return h+'</div></section>';
 }
+function xnote(w,d,ex){var st=sess(w,d),v=st&&st.xn&&st.xn[fullName(ex)]||"";return'<textarea class="xn2" rows="'+(v?2:1)+'" data-xn="'+esc(fullName(ex))+'" placeholder="Add a note (how it felt, pain, form cue)" title="Your own note for this exercise. Saved with the session.">'+esc(v)+'</textarea>'}
 function renderToday(){
   var P=activeP(),h="";
   if(!dbOK&&dbChecked)h+='<div class="banner" id="bn">Not signed in: entries are kept in this page only and will be lost when you close it.</div>';
@@ -576,14 +577,15 @@ function renderToday(){
   h+='<p class="note"><b>'+esc(dd.t)+'</b> · '+doneSets(w,d)+' of '+totalSets(P,w,d)+' sets logged</p><p class="note">On target? Just tap Log. Type only what was different.</p>';
   h+='<div class="exgrid">';
   exs(P,w,d).forEach(function(ex){
-    if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex);return}
-    if(ex.type==="time"){h+='<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+='</section>';return}
+    if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex).replace(/<\/section>$/,xnote(w,d,ex)+'</section>');return}
+    if(ex.type==="time"){h+='<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+=xnote(w,d,ex)+'</section>';return}
     h+='<section class="exl'+(hasVel()?'':' nov')+'"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
-    h+='</section>';
+    h+=xnote(w,d,ex)+'</section>';
   });
   h+='</div>';
+  var sn0=sess(w,d);h+='<section class="card" style="margin-top:10px"><b>Session notes</b><textarea class="xn2" rows="2" data-sn="1" placeholder="Sleep, energy, anything worth remembering about today" style="margin-top:6px">'+esc(sn0&&sn0.note||"")+'</textarea></section>';
   var ready=doneSets(w,d)===totalSets(P,w,d);
   h+='<button class="fin" data-act="fin"'+(ready&&!isFin(w,d)?"":" disabled")+'>'+(isFin(w,d)?"Session finished":"Finish session")+'</button>';
   if(!ready)h+='<p class="note" style="text-align:center;margin-top:6px">Every set must be logged or skipped with a reason.</p>';
@@ -1210,6 +1212,11 @@ function jugCard(){var J=jugLM(),h='<section class="card"><h3>Volume landmarks</
   h+='<div style="overflow-x:auto"><table class="vt"><tr><th>Sets per week</th>'+JPH.map(function(p){return'<th>'+p[1]+'</th>'}).join("")+'</tr>';
   ["squat","bench","deadlift"].forEach(function(l){h+='<tr class="pat"><td>'+l.charAt(0).toUpperCase()+l.slice(1)+'</td>'+JPH.map(function(p){return'<td>'+lm.mev[p[0]][l]+' - '+lm.mrv[p[0]][l]+'</td>'}).join("")+'</tr>'});
   return h+'</table></div><p class="note">Overloading sets: Hypertrophy is 55-75% for 6-12 reps, Strength is 70-90% for 3-6, Peaking is 85-100% for 1-3. Your squat, bench and deadlift maxes come from Settings on the Lift tab.</p></section>'}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.dataset||(t.dataset.xn==null&&t.dataset.sn==null)||ui.D&&ui.tab==="prog")return;
+  var P=activeP();if(!P)return;var v=t.value.trim();var st=sess(ui.week,ui.day);
+  if(t.dataset.sn!=null){if(!st&&!v)return;st=ensure(ui.week,ui.day);if(v)st.note=v;else delete st.note}
+  else{var key=t.dataset.xn;if(!st&&!v)return;st=ensure(ui.week,ui.day);st.xn=st.xn||{};if(v)st.xn[key]=v;else delete st.xn[key];if(!Object.keys(st.xn).length)delete st.xn}
+  t.rows=v?2:1;saveSess(ui.week,ui.day);lastLog=Date.now()});
 function ensure(w,d){var id=sid(w,d),P=activeP();if(!SESS[id])SESS[id]={prog:S.active,progName:P?P.name:"",week:w,day:d,date:ymd(new Date()),sets:{},fin:false};return SESS[id]}
 function exOf(k){var P=activeP(),list=exs(P,ui.week,ui.day);for(var c=0;c<list.length;c++)if(list[c].type==="cardio"&&setKey(list[c],0)===k)return{ex:list[c],s:{k:"Cardio"},i:0};for(var a=0;a<list.length;a++)for(var i=0;i<list[a].sets.length;i++)if(setKey(list[a],i)===k)return{ex:list[a],s:list[a].sets[i],i:i}}
 function logSet(k,el){
@@ -1224,8 +1231,8 @@ function logSet(k,el){
 function refreshDrops(ex){if(!ex.sets||!ex.sets.some(function(x){return x.drop!=null}))return;var st=sess(ui.week,ui.day);ex.sets.forEach(function(x,j){var kk=setKey(ex,j);if(x.drop!=null&&!(st&&st.sets&&st.sets[kk]))rerenderRow(kk)})}
 function undo(k){var st=sess(ui.week,ui.day);if(!st)return;delete st.sets[k];st.fin=false;saveSess(ui.week,ui.day);rerenderRow(k);var o=exOf(k);if(o)refreshDrops(o.ex);refreshCounts()}
 function csv(){
-  var rows=[["Date","Program","Week","Day","Exercise","SetType","SetNo","Weight","TotalWithBodyweight","Unit","Reps","RPE","VelocityMS","E1RM","Skipped","Note","Seconds"]];
-  Object.keys(SESS).sort().forEach(function(id){var s=SESS[id];Object.keys(s.sets||{}).forEach(function(k){var x=s.sets[k];if(x.cardio)return;rows.push([s.date||"",s.progName||"",s.week,s.day,x.exm||x.ex,x.kind,x.n,x.skip||x.timed?"":x.wt,x.skip||x.total==null?"":x.total,UL(),x.skip||x.timed?"":x.reps,x.skip?"":x.rpe,x.vel==null?"":x.vel,x.e1==null?"":x.e1,x.skip?"yes":"",x.note||"",x.secs==null?"":x.secs])})});
+  var rows=[["Date","Program","Week","Day","Exercise","SetType","SetNo","Weight","TotalWithBodyweight","Unit","Reps","RPE","VelocityMS","E1RM","Skipped","Note","Seconds","ExerciseNote","SessionNote"]];
+  Object.keys(SESS).sort().forEach(function(id){var s=SESS[id];Object.keys(s.sets||{}).forEach(function(k){var x=s.sets[k];if(x.cardio)return;rows.push([s.date||"",s.progName||"",s.week,s.day,x.exm||x.ex,x.kind,x.n,x.skip||x.timed?"":x.wt,x.skip||x.total==null?"":x.total,UL(),x.skip||x.timed?"":x.reps,x.skip?"":x.rpe,x.vel==null?"":x.vel,x.e1==null?"":x.e1,x.skip?"yes":"",x.note||"",x.secs==null?"":x.secs,(s.xn&&s.xn[x.ex])||"",s.note||""])})});
   return rows.map(function(r){return r.map(function(c){c=c==null?"":String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
 }
 
