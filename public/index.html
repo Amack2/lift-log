@@ -566,7 +566,7 @@ function rowHTML(P,w,d,ex,i){
   }
   return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'" data-xid="'+esc(ex.id)+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt,ex)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
   '<div class="grid">'+
-  '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)&&ex.type==="free"&&s.fixed==null&&s.lo==null?"0":""))+'"></div>'+
+  '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)?"0":""))+'"></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
   '<div><label>RPE'+(needR?"":" (opt)")+'</label><input inputmode="decimal" data-f="rpe" placeholder="'+(s.rpe!=null?s.rpe:"")+'"></div>'+
   (hasVel()?'<div><label>m/s'+(needV?"":" (opt)")+'</label><input inputmode="decimal" data-f="vel" placeholder="'+(needV?"req":"")+'"></div>':'')+
@@ -1125,6 +1125,7 @@ function readRow(el){
   var dv=function(f){var e=g(f),v=e.value.trim();return v!==""?v:(e.placeholder||"")};
   var wt=parseFloat(dv("wt")),reps=parseInt(dv("reps"),10),rs=dv("rpe").trim(),rpe=rs===""?null:parseFloat(rs),vs=(g("vel")?g("vel").value:"").trim(),vel=vs===""?null:parseFloat(vs);
   var needV=el.dataset.v==="1",needR=el.dataset.r==="1";
+  if(el.dataset.bw==="1"&&isNaN(wt))wt=0;
   var rpeOk=rpe===null?!needR:(rpe>=5&&rpe<=10&&Math.round(rpe*2)===rpe*2);
   var isb=el.dataset.bw==="1";var ok={wt:(isb?wt>-(S.bw||0):wt>0)&&wt<1500,reps:reps>=1&&reps<=50,rpe:rpeOk,vel:needV?(vel>0.05&&vel<3):(vel===null||(vel>0.05&&vel<3))};
   return{wt:wt,reps:reps,rpe:rpe,vel:vel,ok:ok,all:ok.wt&&ok.reps&&ok.rpe&&ok.vel};
@@ -1290,7 +1291,7 @@ function ensure(w,d){var id=sid(w,d),P=activeP();if(!SESS[id])SESS[id]={prog:S.a
 function exOf(k){var P=activeP(),list=exs(P,ui.week,ui.day);for(var c=0;c<list.length;c++)if(list[c].type==="cardio"&&setKey(list[c],0)===k)return{ex:list[c],s:{k:"Cardio"},i:0};for(var a=0;a<list.length;a++)for(var i=0;i<list[a].sets.length;i++)if(setKey(list[a],i)===k)return{ex:list[a],s:list[a].sets[i],i:i}}
 function logSet(k,el){
   var r=readRow(el);if(!r.all)return;
-  var o=exOf(k),st=ensure(ui.week,ui.day),tracked=o.ex.lift||o.ex.type==="rpe",B=isBw(o.ex)?(S.bw||0):null;
+  var o=exOf(k),st=ensure(ui.week,ui.day),tracked=true,B=isBw(o.ex)?(S.bw||0):null;
   var hv={v:dispName(o.ex),b:fullName(o.ex),L:r.wt+(B||0),r:r.reps,e1:(tracked&&r.rpe!=null)?e1(r.wt+(B||0),r.reps,r.rpe):null},pst=prState(),prs=prCheck(pst[hv.v],hv);
   if(hv.v!==hv.b&&pst[hv.b]&&pst[hv.b].sets.length&&prCheck(pst[hv.b],hv).length)prs.push({t:"also",txt:"Also beats your plain "+hv.b+" best"});
   st.sets[k]={ex:fullName(o.ex),exm:dispName(o.ex),pr:prs,lift:o.ex.lift||"",kind:o.s.k,n:o.i+1,wt:r.wt,reps:r.reps,rpe:r.rpe,vel:r.vel,e1:(tracked&&r.rpe!=null)?e1(r.wt+(B||0),r.reps,r.rpe):null,at:new Date().toISOString()};
