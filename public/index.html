@@ -510,7 +510,40 @@ async function saveProg(id,text){
 
 // ---------- rendering ----------
 var main=document.getElementById("main");
+// ---- offer to carry a week-1 edit forward to the rest of the block
+var GP=["n","reps","rpe","fixed","lo","hi","pct","drop","kind"],XP=["e1rm","note","bar","mins","dist","zone","hr","eff"],GN={n:"sets",reps:"reps",rpe:"RPE",fixed:"weight",lo:"weight range",hi:"weight range",pct:"% of max",drop:"% off top set",kind:"set type",e1rm:"start 1RM",note:"note",bar:"bar",mins:"minutes",dist:"distance",zone:"zone",hr:"target HR",eff:"effort"};
+function exSnap(ex){var o={x:{},g:(ex.groups||[]).map(function(g){var c={};GP.forEach(function(k){c[k]=g[k]==null?null:g[k]});return c})};XP.forEach(function(k){o.x[k]=ex[k]==null?null:ex[k]});return o}
+function exDiff(a,b){var out=[];if(a.g.length!==b.g.length){out.push({t:"groups",v:JSON.parse(JSON.stringify(b.g)),label:"sets and reps"});}else a.g.forEach(function(g,i){GP.forEach(function(k){if(g[k]!==b.g[i][k])out.push({t:"g",i:i,k:k,v:b.g[i][k],label:GN[k]+(a.g.length>1?" (set "+(i+1)+")":"")})})});
+  XP.forEach(function(k){if(a.x[k]!==b.x[k])out.push({t:"x",k:k,v:b.x[k],label:GN[k]})});return out}
+function formField(t){
+  var D=ui.D,w=ui.bw,d=t&&t.dataset&&t.dataset.d,ei=t&&t.dataset&&t.dataset.e!=null?+t.dataset.e:null,ex=null,bk=null,before=null;
+  if(D&&d&&ei!=null&&D.weeks[w]&&D.weeks[w][d]){ex=D.weeks[w][d].exercises[ei];bk=blockOf(D,w);if(ex&&bk&&bk.a===w&&bk.b>w)before=exSnap(ex);else ex=null}
+  formField0(t);
+  if(!before||!ex)return;
+  var ch=exDiff(before,exSnap(ex));if(!ch.length)return;
+  var nm=fullName(ex),P0=ui.pend;
+  if(!P0||P0.w!==w||P0.d!==d||P0.nm!==nm){P0=ui.pend={w:w,d:d,nm:nm,ch:[]}}
+  ch.forEach(function(c){if(c.t==="groups"){P0.ch=P0.ch.filter(function(o){return o.t==="x"});P0.ch.push(c)}
+    else{P0.ch=P0.ch.filter(function(o){return !(o.t===c.t&&o.k===c.k&&o.i===c.i)});P0.ch.push(c)}});
+  P0.ch.forEach(function(c){if(c.t==="groups")c.v=JSON.parse(JSON.stringify(exSnap(ex).g))});
+  showPend()}
+function pendEl(){var e=document.getElementById("apb");if(!e){e=document.createElement("div");e.id="apb";e.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:60;max-width:min(560px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--acc,#e8632b);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;display:none";document.body.appendChild(e)}return e}
+function pendWeeks(){var D=ui.D,P0=ui.pend,bk=P0&&blockOf(D,P0.w),a=[];if(bk)for(var x=P0.w+1;x<=bk.b;x++)if(D.weeks[x]&&!(D.meta&&D.meta[x]&&D.meta[x].deload))a.push(x);return a}
+function showPend(){var P0=ui.pend;if(!P0||!P0.ch.length){clearPend();return}var ws=pendWeeks();if(!ws.length){clearPend();return}var e=pendEl(),labs=[];P0.ch.forEach(function(c){if(labs.indexOf(c.label)<0)labs.push(c.label)});
+  var rng=ws.length>1?"weeks "+ws[0]+"–"+ws[ws.length-1]:"week "+ws[0];
+  e.innerHTML='<div style="margin-bottom:8px">You changed <b>'+esc(labs.join(", "))+'</b> on <b>'+esc(P0.nm)+'</b>. Apply the same change to '+rng+' of this block?</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="chip" data-act="fnoapply">Not now</button><button class="chip on" data-act="fapply">Apply to '+rng+'</button></div>';e.style.display="block"}
+function clearPend(){ui.pend=null;var e=document.getElementById("apb");if(e)e.style.display="none"}
+function applyPend(){var D=ui.D,P0=ui.pend;if(!P0)return;var ws=pendWeeks(),n=0;
+  ws.forEach(function(x){var wk=D.weeks[x],hit=null;if(wk[P0.d])hit=wk[P0.d].exercises.filter(function(e2){return fullName(e2)===P0.nm})[0];
+    if(!hit)Object.keys(wk).forEach(function(k){if(!hit&&wk[k]&&wk[k].exercises)hit=wk[k].exercises.filter(function(e2){return fullName(e2)===P0.nm})[0]});
+    if(!hit)return;var did=false;
+    P0.ch.forEach(function(c){if(c.t==="groups"){hit.groups=JSON.parse(JSON.stringify(c.v)).map(function(g){return g});did=true}
+      else if(c.t==="g"){if(hit.groups[c.i]){hit.groups[c.i][c.k]=c.v;did=true}}
+      else if(c.t==="x"){hit[c.k]=c.v;did=true}});
+    if(did)n++});
+  clearPend();ui.msg=n?"Applied to "+n+" week"+(n>1?"s":"")+" of this block.":"No matching exercise found in the later weeks.";render()}
 function render(){
+  if(!ui.D||(ui.pend&&ui.pend.w!==ui.bw))clearPend();
   var hd=document.querySelector("header");if(hd)document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px");
   if(typeof hideSug==="function")hideSug();
   document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===ui.tab)});
@@ -895,7 +928,7 @@ function sumText(D,w,ex){
 function weekEquip(D,w,d,skip){var nm=String(skip.name||"").trim().toLowerCase();if(!nm)return null;var day=D.weeks[w]||{},ds=Object.keys(day).sort(function(a,b){return a-b}),before=null,any=null;
   ds.forEach(function(k){day[k].exercises.forEach(function(e){if(e!==skip&&e.equip&&String(e.name||"").trim().toLowerCase()===nm){if(!any)any=e.equip;if(+k<=+d)before=e.equip}})});return before||any}
 function newEx(){return{name:"",equip:null,pattern:null,bw:null,group:null,type:"free",lift:null,vel:false,note:"",e1rm:null,band:null,mods:[],groups:[{n:3,reps:10,rpe:null,kind:"set",fixed:null,lo:null,hi:null}]}}
-function formField(t){
+function formField0(t){
   var D=ui.D,f=t.dataset.fld,d=t.dataset.d,w=ui.bw,ex=null,g=null;
   if(f==="ctarget"){var cv0=parseInt(t.value,10);D.cardioTarget=cv0>0&&cv0<3000?cv0:0;return}
   if(f==="name"){D.name=t.value.trim()||"Untitled";return}
@@ -971,6 +1004,8 @@ function refreshPreviews(){
 }
 function formAction(a,t){
   var D=ui.D,w=ui.bw,d=t.dataset.d,e=t.dataset.e!=null?+t.dataset.e:null;
+  if(a==="fapply"){applyPend();return}
+  if(a==="fnoapply"){clearPend();return}
   if(a==="fwk"){var v=+t.dataset.v;if(ui.multi){ui.sel=ui.sel||[ui.bw];var k=ui.sel.indexOf(v);if(k>=0){if(ui.sel.length>1){ui.sel.splice(k,1);if(ui.bw===v)ui.bw=ui.sel[0]}}else{ui.sel.push(v);ui.bw=v}}else ui.bw=v}
   else if(a==="fcols"){ui.multi=!ui.multi;ui.sel=[ui.bw]}
   else if(a==="faddw"){insertWeekAfter(D,w);ui.bw=w+1}
