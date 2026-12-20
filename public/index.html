@@ -283,6 +283,11 @@ var S=Object.assign({},DEF);
 try{var LS0=JSON.parse(localStorage.getItem("ll_set")||"null");if(LS0)Object.keys(LS0).forEach(function(k){if(LS0[k]!=null)S[k]=LS0[k]})}catch(e){}
 var SESS={},PROGS={},parsed={},ACTS={},actCol=null;
 var ui={tab:"today",week:1,day:null,weekSet:false,edit:null,msg:"",mode:"form",D:null,bw:1,ptext:""};
+// remember where the person was when they closed the app
+try{var sv=JSON.parse(localStorage.getItem("ll_view")||"null");if(sv&&typeof sv==="object"){if(["today","prog","rec","prof","other"].indexOf(sv.tab)>=0)ui.tab=sv.tab;
+  if(sv.week>=1&&sv.week<=60){ui.week=sv.week;ui.weekSet=true;ui.vprog=sv.prog||null}
+  if(sv.day&&sv.at&&Date.now()-sv.at<6*3600*1000)ui.day=sv.day}}catch(e){}
+function saveView(){try{localStorage.setItem("ll_view",JSON.stringify({tab:ui.tab,week:ui.week,day:ui.day,prog:S.active||null,at:Date.now()}))}catch(e){}}
 var uid=null,profileRef=null,sessCol=null,progCol=null,dbOK=false,dbChecked=false,writeQ=Promise.resolve(),lastLog=Date.now();
 var DORDER=["mon","tue","wed","thu","fri","sat","sun"],DNAME={mon:"Day 1",tue:"Day 2",wed:"Day 3",thu:"Day 4",fri:"Day 5",sat:"Day 6",sun:"Day 7"},LIFTS=["bench","deadlift","squat"];
 
@@ -543,6 +548,7 @@ function applyPend(){var D=ui.D,P0=ui.pend;if(!P0)return;var ws=pendWeeks(),n=0;
     if(did)n++});
   clearPend();ui.msg=n?"Applied to "+n+" week"+(n>1?"s":"")+" of this block.":"No matching exercise found in the later weeks.";render()}
 function render(){
+  saveView();
   if(!ui.D||(ui.pend&&ui.pend.w!==ui.bw))clearPend();
   var hd=document.querySelector("header");if(hd)document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px");
   if(typeof hideSug==="function")hideSug();
@@ -1514,8 +1520,8 @@ render();
       profileRef=db.doc("data/users/"+uid+"/profile");sessCol=profileRef.collection("sessions");progCol=profileRef.collection("programs");actCol=profileRef.collection("activities");dbOK=true;
       var timer=setTimeout(function(){note("Still loading your saved data. If this stays, you may be offline.")},10000);
       var typing=function(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")};
-      profileRef.onSnapshot(function(sn){clearTimeout(timer);if(sn.exists){var d=sn.data();var keepP=S.prof;Object.keys(DEF).forEach(function(k){if(d[k]!==undefined&&d[k]!==null)S[k]=d[k]});if(!d.prof&&keepP){S.prof=keepP;saveSettings()}if(!ui.weekSet)ui.week=curWeek(activeP());if(!typing()&&ui.edit===null)render()}},function(){});
-      progCol.onSnapshot(function(sn){clearTimeout(timer);PROGS={};sn.docs.forEach(function(d){PROGS[d.id]=d.data()});if(!S.active||!PROGS[S.active]){var f=Object.keys(PROGS)[0];if(f)S.active=f}if(!ui.weekSet)ui.week=curWeek(activeP());if(!typing()&&ui.edit===null)render()},function(){note("Could not load programs.")});
+      profileRef.onSnapshot(function(sn){clearTimeout(timer);if(sn.exists){var d=sn.data();var keepP=S.prof;Object.keys(DEF).forEach(function(k){if(d[k]!==undefined&&d[k]!==null)S[k]=d[k]});if(!d.prof&&keepP){S.prof=keepP;saveSettings()}if(ui.vprog!==undefined){if(ui.vprog&&S.active&&S.active!==ui.vprog)ui.weekSet=false;if(S.active)delete ui.vprog}if(!ui.weekSet)ui.week=curWeek(activeP());if(!typing()&&ui.edit===null)render()}},function(){});
+      progCol.onSnapshot(function(sn){clearTimeout(timer);PROGS={};sn.docs.forEach(function(d){PROGS[d.id]=d.data()});if(!S.active||!PROGS[S.active]){var f=Object.keys(PROGS)[0];if(f)S.active=f}if(ui.vprog!==undefined){if(ui.vprog&&S.active&&S.active!==ui.vprog)ui.weekSet=false;if(S.active)delete ui.vprog}if(!ui.weekSet)ui.week=curWeek(activeP());if(!typing()&&ui.edit===null)render()},function(){note("Could not load programs.")});
       actCol.onSnapshot(function(sn){ACTS={};sn.docs.forEach(function(d){ACTS[d.id]=d.data()});if(ui.tab==="other"&&!typing())render()},function(){});
       sessCol.onSnapshot(function(sn){clearTimeout(timer);var changed=false;sn.docs.forEach(function(d){var v=d.data();if(JSON.stringify(SESS[d.id])!==JSON.stringify(v)){SESS[d.id]=v;changed=true}});
         if(changed&&!typing()&&ui.edit===null)render();},function(){note("Could not load saved sessions.")});
