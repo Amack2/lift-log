@@ -48,6 +48,19 @@ function ui(mode,msg,isErr){var b=document.getElementById("ll-body");
       else if(mode==="newpw"){r=await sb.auth.updateUser({password:p});if(!r.error){recov=false;location.hash="";var ss=(await sb.auth.getSession()).data.session;if(ss)start(ss);else ui("in","Password updated.");return}}
       if(r&&r.error)ui(mode,r.error.message,1)}catch(x){ui(mode,"Could not reach the server.",1)}}}
 async function start(s){if(UID||!s)return;UID=s.user.id;box.style.display="none";try{await loadAll();live();uidRes(UID)}catch(e){box.style.display="";ui("in","Could not load your data: "+(e.message||"error"),1)}}
+window.llCoach={
+  links:async function(){var r1=await sb.from("coach_links").select("lifter_id,lifter_email").eq("coach_id",UID),r2=await sb.from("coach_links").select("coach_id,coach_email").eq("lifter_id",UID);
+    if(r1.error||r2.error)throw fail(r1.error||r2.error);
+    return{me:UID,lifters:r1.data.map(function(x){return{id:x.lifter_id,email:x.lifter_email||"Lifter"}}),coaches:r2.data.map(function(x){return{id:x.coach_id,email:x.coach_email||"Coach"}})}},
+  createInvite:async function(){var r=await sb.rpc("create_invite");if(r.error)throw fail(r.error);return r.data},
+  accept:async function(c){if(!c)throw new Error("Enter the code first.");var r=await sb.rpc("accept_invite",{p_code:c});if(r.error)throw fail(r.error)},
+  unlink:async function(c,l){var r=await sb.from("coach_links").delete().eq("coach_id",c).eq("lifter_id",l);if(r.error)throw fail(r.error)},
+  loadLifter:async function(id){var out={profile:null,programs:{},sessions:{}},from=0,step=1000,pre="data/users/"+id+"/profile";
+    for(;;){var r=await sb.from("docs").select("path,data").eq("user_id",id).range(from,from+step-1);if(r.error)throw fail(r.error);
+      r.data.forEach(function(x){if(x.path===pre)out.profile=x.data;else if(x.path.indexOf(pre+"/programs/")===0)out.programs[x.path.slice((pre+"/programs/").length)]=x.data;else if(x.path.indexOf(pre+"/sessions/")===0)out.sessions[x.path.slice((pre+"/sessions/").length)]=x.data});
+      if(r.data.length<step)break;from+=step}return out},
+  saveProgram:async function(id,pid,body){pid=pid||uuid();var p="data/users/"+id+"/profile/programs/"+pid;var r=await sb.from("docs").upsert({user_id:id,path:p,data:body,updated_at:new Date().toISOString()},{onConflict:"user_id,path"});if(r.error)throw fail(r.error);return pid}
+};
 window.llSignOut=async function(){try{await sb.auth.signOut()}catch(e){}location.reload()};
 document.addEventListener("DOMContentLoaded",async function(){document.body.appendChild(box);
   try{if(CFG.url&&CFG.key&&window.supabase)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){}

@@ -201,11 +201,24 @@ textarea.xn2{width:100%;min-height:0;box-sizing:border-box;margin-top:6px;paddin
 .wud{margin:6px 0;border:1px dashed var(--line);border-radius:10px;padding:6px 10px;font-size:13px}.wud summary{cursor:pointer;color:var(--muted,#9aa)}.wur{display:flex;align-items:center;gap:10px;padding:5px 0;flex-wrap:wrap}.wur.on{opacity:.55}.wur .plm{flex:1}
 .xn3{width:100%;box-sizing:border-box;margin-top:6px;padding:7px 10px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}.snb{font-size:12px}
 .ssx{border-left:3px solid var(--acc,#e8632b);padding-left:8px}.ssl{font-size:12px;color:var(--acc,#e8632b);font-weight:600;margin:10px 0 2px}.ssb{display:inline-block;min-width:18px;text-align:center;background:var(--acc,#e8632b);color:#111;border-radius:6px;padding:0 5px;font-size:12px;margin-right:4px}
-.prg{color:var(--ok,#5cc97a);margin-left:6px}.missr{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0}.missb{margin-bottom:8px}</style>
+.prg{color:var(--ok,#5cc97a);margin-left:6px}.missr{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0}.missb{margin-bottom:8px}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--mute)}.kpi b{font-size:24px}.kpi em{font-style:normal;font-size:12px;color:var(--mute)}
+.kpi.good b{color:var(--ok)}.kpi.warn b{color:var(--warn)}.kpi.bad b{color:var(--bad)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:4px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.svgc{width:100%;height:auto;display:block}
+.invc{font:700 28px/1.2 ui-monospace,monospace;letter-spacing:4px;margin:8px 0}
+.coachbar{position:sticky;top:var(--hh,0);z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--acc);color:var(--accink);padding:8px 12px;border-radius:10px;margin-bottom:10px}
+.coachbar .btn{background:var(--card);color:var(--ink)}
+.dayc.locked{opacity:.55;position:relative}.lockb{font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.rtab>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav[hidden],nav button[hidden]{display:none!important}
+</style>
 <header>
   <h1>Lift Log</h1>
   <div class="sub" id="sub">Coach writes it, lifter logs it <span id="sv" class="svp"></span></div>
-  <nav><button data-t="today" class="on">Lift</button><button data-t="prog">Build</button><button data-t="rec">Records</button><button data-t="prof">Profile</button></nav>
+  <nav><button data-t="today" class="on">Lift</button><button data-t="prog">Build</button><button data-t="rec">Records</button><button data-t="prof">Profile</button><button data-t="coach" id="coachtab" hidden>Coach</button></nav>
 </header>
 <main id="main"></main>
 <div class="bar"><div><div class="sub">Rest timer</div><div class="t" id="tm">0:00</div></div><button class="btn" id="tmr">Reset</button></div>
@@ -223,7 +236,7 @@ var ui={tab:"today",week:1,day:null,weekSet:false,edit:null,msg:"",mode:"form",D
 try{var sv=JSON.parse(localStorage.getItem("ll_view")||"null");if(sv&&typeof sv==="object"){if(["today","prog","rec","prof","other"].indexOf(sv.tab)>=0)ui.tab=sv.tab;
   if(sv.week>=1&&sv.week<=60){ui.week=sv.week;ui.weekSet=true;ui.vprog=sv.prog||null}
   if(sv.day&&sv.at&&Date.now()-sv.at<6*3600*1000)ui.day=sv.day}}catch(e){}
-function saveView(){try{localStorage.setItem("ll_view",JSON.stringify({tab:ui.tab,week:ui.week,day:ui.day,prog:S.active||null,at:Date.now()}))}catch(e){}}
+function saveView(){if(ui.coach)return;try{localStorage.setItem("ll_view",JSON.stringify({tab:ui.tab,week:ui.week,day:ui.day,prog:S.active||null,at:Date.now()}))}catch(e){}}
 var uid=null,profileRef=null,sessCol=null,progCol=null,dbOK=false,dbChecked=false,writeQ=Promise.resolve(),lastLog=Date.now();
 var DORDER=["mon","tue","wed","thu","fri","sat","sun"],DNAME={mon:"Day 1",tue:"Day 2",wed:"Day 3",thu:"Day 4",fri:"Day 5",sat:"Day 6",sun:"Day 7"},LIFTS=["bench","deadlift","squat"];
 
@@ -418,6 +431,7 @@ window.addEventListener("online",retryFailed);
 window.addEventListener("beforeunload",function(e){if(pend||Object.keys(failed).length){e.preventDefault();e.returnValue=""}});
 function note(t){var b=document.getElementById("bn");if(!b){b=document.createElement("div");b.id="bn";b.className="banner";document.getElementById("main").prepend(b)}b.textContent=t}
 function saveSess(w,d){
+  if(ui.coach)return;
   var s=sess(w,d);if(!s)return;
   if(!dbOK){note("Not saving: sign in to keep your log. Data will be lost when you close this page.");svShow();return}
   var ref=sessCol.doc(sid(w,d)),body=JSON.parse(JSON.stringify(s));
@@ -429,6 +443,7 @@ function recordWeigh(v){var t=ymd(new Date());S.bwh=(S.bwh||[]).filter(function(
 function weighCard(){var l=lastWeigh(),st=weighStale();
   return'<section class="'+(st?"banner":"card")+'" style="margin:8px 0"><div class="row2"><div style="flex:1"><b>'+(st?"Weigh in this week":"Bodyweight")+'</b><div class="note" style="margin:0">'+(st?"Enter your bodyweight at least once a week. Pull-up, chin-up and dip weights depend on it.":"Last weighed "+esc(l.d)+": "+esc(l.w)+" "+UL()+". Update any time.")+(st&&l?" Last: "+esc(l.w)+" "+UL()+" on "+esc(l.d)+".":"")+'</div></div><input type="number" inputmode="decimal" id="wi_in" style="width:90px;padding:8px;border:1px solid var(--line);border-radius:8px" placeholder="'+esc(S.bw)+'"><button class="btn" data-act="weigh">Save</button></div></section>'}
 function saveSettings(){
+  if(ui.coach)return;
   try{localStorage.setItem("ll_set",JSON.stringify({unit:S.unit,prof:S.prof,bw:S.bw,bench:S.bench,squat:S.squat,deadlift:S.deadlift,meas:S.meas,bwh:S.bwh}))}catch(e){}
   if(!dbOK||!profileRef)return;
   var body=JSON.parse(JSON.stringify(S));
@@ -446,12 +461,13 @@ async function dupProg(id){
 async function saveProg(id,text){
   var P=parseProg(text);
   if(P.errors.length){ui.msg="Fix these first:\n"+P.errors.join("\n");render();return}
+  if(ui.coach&&id){var lk=coachLockCheck(id,text,P);if(lk){ui.msg=lk;render();return}}
   var body={name:P.name,text:text,updated:new Date().toISOString()};
   if(!dbOK){id=id||"local"+Date.now();PROGS[id]=body;ui.edit=id;ui.msg="Saved in this page only (not signed in).";if(!S.active)S.active=id;render();return}
   try{
     if(id){await progCol.doc(id).set(body)}else{var r=await progCol.add(body);id=r.id}
     PROGS[id]=body;ui.edit=id;ui.msg="Saved. It is available on your other devices.";
-    if(!S.active){S.active=id;saveSettings()}
+    if(!S.active&&!ui.coach){S.active=id;saveSettings()}
   }catch(e){ui.msg="Save failed ("+(e&&e.code||"error")+"). Your program text is still on screen: copy it somewhere safe and try again."}
   render();
 }
@@ -497,7 +513,10 @@ function render(){
   if(typeof hideSug==="function")hideSug();
   document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===ui.tab)});
   var mm=document.querySelector("main");if(mm)mm.style.maxWidth=(ui.tab==="prog"&&ui.multi&&ui.sel&&ui.sel.length>1)?"none":"";
-  if(ui.tab==="today")renderToday();else if(ui.tab==="prog")renderProg();else if(ui.tab==="rec")renderRecords();else if(ui.tab==="prof")renderProfile();else if(ui.tab==="hist")renderHist();else renderOther();
+  if(ui.tab==="today")renderToday();else if(ui.tab==="prog")renderProg();else if(ui.tab==="rec")renderRecords();else if(ui.tab==="prof")renderProfile();else if(ui.tab==="coach")renderCoach();else if(ui.tab==="hist")renderHist();else renderOther();
+  var ct=document.getElementById("coachtab"),nv=document.querySelector("nav");if(ct)ct.hidden=!window.llCoach;if(nv)nv.hidden=!!ui.coach;
+  if(ui.coach){main.querySelectorAll('[data-act="dupp"],[data-act="delp"],[data-act="newp"],[data-act="sharep"],[data-act="activate"],[data-act="shareimp"]').forEach(function(b){b.remove()});
+    var bn=document.createElement("div");bn.className="coachbar";bn.innerHTML='<span>Editing <b>'+esc((ui.cf&&ui.cf.email)||"lifter")+'</b>. Days they have already logged are locked.</span><button class="btn" data-act="cfexit">Done</button>';main.prepend(bn);applyLocks()}
 }
 function lastSet(ex,i,w,d){
   var nm=dispName(ex),cur=sid(w,d),best=null;
@@ -716,6 +735,110 @@ function renderProg(){
     if(ui.mode==="text")document.getElementById("ptxt").value=ui.ptext;
   }else main.innerHTML=h;
 }
+// ---------- coach view ----------
+function coachOn(){return !!window.llCoach}
+function clone0(x){return JSON.parse(JSON.stringify(x))}
+var MYDATA=null;
+function renderCoach(){
+  var C=window.llCoach;
+  if(!C){main.innerHTML='<section class="card"><h3>Coach</h3><p class="note">Coaching links need an account on the Lift Log website. This copy is not connected to one.</p></section>';return}
+  if(ui.cf){renderLifterView();return}
+  if(!ui.cl){main.innerHTML='<section class="card"><p class="note">Loading...</p></section>';C.links().then(function(r){ui.me=r.me;ui.cl=r;if(ui.tab==="coach")render()}).catch(function(e){ui.cl={lifters:[],coaches:[],err:e&&e.message||"Could not load"};if(ui.tab==="coach")render()});return}
+  var h='<section class="card"><h3>My lifters</h3><p class="note">Coach other people: see how their program is going and edit the sessions they have not done yet. They join with a one-time code, and either of you can unlink at any time.</p>';
+  if(ui.cl.err)h+='<div class="err">'+esc(ui.cl.err)+'</div>';
+  if(!ui.cl.lifters.length)h+='<p class="note">No lifters yet.</p>';
+  ui.cl.lifters.forEach(function(x){h+='<div class="plist"><span><b>'+esc(x.email)+'</b></span><span><button class="btn" data-act="cfopen" data-v="'+esc(x.id)+'" data-e="'+esc(x.email)+'">Open</button> <button class="link" data-act="cfunlink" data-c="'+esc(ui.me||"")+'" data-l="'+esc(x.id)+'">Unlink</button></span></div>'});
+  if(ui.cl.invite)h+='<div class="card" style="margin-top:10px"><b>Invite code</b><div class="invc">'+esc(ui.cl.invite)+'</div><p class="note">Give this to your lifter. They enter it under Coach, Join a coach. It works once and expires in 7 days.</p></div>';
+  h+='<div style="margin-top:10px"><button class="btn" data-act="cfinvite">Create invite code</button></div></section>';
+  h+='<section class="card"><h3>My coach</h3><p class="note">If someone coaches you, they can see your training log and edit sessions you have not done yet. They can never change anything you have already logged.</p>';
+  ui.cl.coaches.forEach(function(x){h+='<div class="plist"><span><b>'+esc(x.email)+'</b></span><span><button class="link" data-act="cfunlink" data-c="'+esc(x.id)+'" data-l="'+esc(ui.me||"")+'">Unlink</button></span></div>'});
+  if(ui.cl.msg)h+='<div class="'+(ui.cl.bad?'err':'note')+'">'+esc(ui.cl.msg)+'</div>';
+  h+='<div class="row2" style="gap:8px;margin-top:8px"><input id="cfcode" placeholder="Invite code" autocapitalize="characters" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit"><button class="btn" data-act="cfjoin">Join a coach</button></div></section>';
+  main.innerHTML=h}
+function lockedMap(){var L={};Object.keys(SESS).forEach(function(id){var s=SESS[id];if(!s||id.indexOf(S.active+"_w")!==0)return;if(s.fin||Object.keys(s.sets||{}).length)L[s.week+"|"+s.day]=true});return L}
+function dayKey(d){return JSON.stringify([d&&d.title,((d&&d.exercises)||[]).map(function(e){var c={};Object.keys(e).forEach(function(k){if(k.charAt(0)!=="_"&&k!=="sets")c[k]=e[k]});return c})])}
+function coachLockCheck(id,text,P){var old=PROGS[id]&&PROGS[id].text;if(!old)return null;var Po=parseProg(old);if(Po.errors.length)return null;tidyNames(Po);var Pn=clone0(P);tidyNames(Pn);var L=lockedMap(),bad=[];
+  Object.keys(L).forEach(function(k){var p=k.split("|"),w=p[0],d=p[1];if(dayKey(Po.weeks[w]&&Po.weeks[w][d])!==dayKey(Pn.weeks[w]&&Pn.weeks[w][d]))bad.push("week "+w+" "+(DNAME[d]||d))});
+  return bad.length?"Not saved. The lifter has already logged "+bad.join(", ")+", so those sessions can't be changed. Undo your edits there and save again.":null}
+function applyLocks(){if(!ui.coach||!ui.D)return;var L=lockedMap();var n=0;document.querySelectorAll("[data-dayc]").forEach(function(el){var d=el.getAttribute("data-dayc");if(L[ui.bw+"|"+d]){n++;el.setAttribute("inert","");el.classList.add("locked");var b=document.createElement("div");b.className="lockb";b.textContent="Logged by the lifter. Locked.";el.prepend(b)}})}
+function coachEnter(){var cf=ui.cf,d=cf.data;MYDATA={S:S,PROGS:PROGS,SESS:SESS,parsed:parsed,progCol:progCol,sessCol:sessCol,profileRef:profileRef,dbOK:dbOK,week:ui.week,day:ui.day};
+  S=Object.assign({},DEF,d.profile||{});PROGS=clone0(d.programs||{});SESS=clone0(d.sessions||{});parsed={};var C=window.llCoach,lid=cf.id;
+  progCol={doc:function(id){return{set:function(b){return C.saveProgram(lid,id,b)}}},add:async function(b){var id=await C.saveProgram(lid,null,b);return{id:id}}};
+  sessCol=null;profileRef=null;dbOK=true;ui.coach=true;ui.tab="prog";ui.edit=null;ui.D=null;ui.msg="";render()}
+function coachExit(refresh){if(!ui.coach)return;var M=MYDATA;S=M.S;PROGS=M.PROGS;SESS=M.SESS;parsed=M.parsed;progCol=M.progCol;sessCol=M.sessCol;profileRef=M.profileRef;dbOK=M.dbOK;ui.week=M.week;ui.day=M.day;ui.coach=false;ui.edit=null;ui.D=null;ui.msg="";MYDATA=null;ui.tab="coach";
+  if(refresh&&ui.cf){var id=ui.cf.id;ui.cf.loading=true;window.llCoach.loadLifter(id).then(function(d){if(ui.cf&&ui.cf.id===id){ui.cf.data=d;ui.cf.stats=coachStats(d);ui.cf.loading=false;if(ui.tab==="coach")render()}})}
+  render()}
+function openLifter(id,email){ui.cf={id:id,email:email,loading:true};ui.tab="coach";render();
+  window.llCoach.loadLifter(id).then(function(d){if(!ui.cf||ui.cf.id!==id)return;ui.cf.data=d;ui.cf.stats=coachStats(d);ui.cf.loading=false;if(ui.tab==="coach")render()}).catch(function(e){if(ui.cf&&ui.cf.id===id){ui.cf.loading=false;ui.cf.err=(e&&e.message)||"Could not load this lifter's data. Check that you are still linked.";if(ui.tab==="coach")render()}})}
+function ymdAdd(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+function coachStats(data){
+  var Sx=Object.assign({},DEF,data.profile||{}),act=Sx.active,progs={};
+  Object.keys(data.programs||{}).forEach(function(id){try{progs[id]=parseProg(data.programs[id].text)}catch(e){}});
+  var P=progs[act];if(!P||(P.errors&&P.errors.length))return{err:"This lifter has no active program yet."};
+  var start=new Date(Sx.start+"T00:00:00"),now=new Date(),days=Math.floor((now-start)/86400000),mw=maxWeek(P),curW=days<0?0:Math.min(mw,Math.floor(days/7)+1),ti=((days%7)+7)%7;
+  var planS={},planD=0,planSets=0,wk=[];
+  for(var w=1;w<=curW;w++){var any=false;DORDER.forEach(function(k){var day=P.weeks[w]&&P.weeks[w][k];if(!day||isRest(day))return;if(w===curW&&DORDER.indexOf(k)>ti)return;var n=0;day.exercises.forEach(function(e){n+=e.type==="cardio"?1:e.sets.length});planS[w]=(planS[w]||0)+n;planSets+=n;planD++;any=true});if(any)wk.push(w)}
+  var L3=["bench","squat","deadlift"],e1w={bench:{},squat:{},deadlift:{}},vol={},logged={},failed={},grind={},skipped=0,logN=0,failN=0,grindN=0,devs=[],done=0,started=0,exm={},notes=[],fails=[],prs=0,prCut=ymdAdd(now,-28);
+  Object.keys(data.sessions||{}).forEach(function(id){var s=data.sessions[id];if(!s||id.indexOf(act+"_w")!==0)return;var w=+s.week,d=s.day,ks=Object.keys(s.sets||{});if(ks.length)started++;if(s.fin)done++;
+    var exl=(P.weeks[w]&&P.weeks[w][d]&&P.weeks[w][d].exercises)||[];
+    if(s.note)notes.push({date:s.date||"",who:"Session",txt:s.note});
+    ks.forEach(function(k){var x=s.sets[k];if(!x)return;var cut=k.lastIndexOf("-"),exId=k.slice(0,cut),i=+k.slice(cut+1);
+      if(x.skip){skipped++;notes.push({date:s.date||"",who:(x.exm||x.ex||"Set")+" skipped",txt:x.note||""});return}
+      if(x.cardio||x.timed){logged[w]=(logged[w]||0)+1;logN++;return}
+      logged[w]=(logged[w]||0)+1;logN++;
+      var ex=null;exl.forEach(function(e){if(e.id===exId)ex=e});var t=ex&&ex.sets&&ex.sets[i];
+      var ld=(x.bw!=null?(+x.wt+ +x.bw):+x.wt)||0;vol[w]=(vol[w]||0)+ld*(+x.reps||0);
+      if(x.e1&&L3.indexOf(x.lift)>=0)e1w[x.lift][w]=Math.max(e1w[x.lift][w]||0,+x.e1);
+      var nm=x.exm||x.ex;if(nm){var o=exm[nm]||(exm[nm]={n:nm,sid:{},pts:[]});o.sid[id]=1;o.pts.push({at:x.at||s.date||"",top:ld,e1:x.e1?+x.e1:0})}
+      if(t){var bad=+x.reps<t.reps;if(bad){failed[w]=(failed[w]||0)+1;failN++;fails.push({date:s.date||"",w:w,name:nm,tgt:t.reps+" reps"+(t.rpe!=null?" @ "+t.rpe:""),got:x.reps+" reps @ "+(x.wt)+(x.rpe!=null?" RPE "+x.rpe:"")})}
+        else if(t.rpe!=null&&x.rpe!=null&&+x.rpe>=t.rpe+1){grind[w]=(grind[w]||0)+1;grindN++}
+        if(t.rpe!=null&&x.rpe!=null)devs.push(+x.rpe-t.rpe)}
+      if(x.pr&&x.pr.length&&(s.date||"")>=prCut)prs++;
+      if(s.xn&&s.xn[x.ex]&&!s.__xn){}
+    });
+    if(s.xn)Object.keys(s.xn).forEach(function(n){notes.push({date:s.date||"",who:n,txt:s.xn[n]})});
+    if(s.sn)Object.keys(s.sn).forEach(function(k){var x=s.sets&&s.sets[k];notes.push({date:s.date||"",who:(x&&(x.exm||x.ex)||"Set")+" set "+(x?x.n:""),txt:s.sn[k]})})});
+  var weeks=wk.slice(),wkAll=[];for(var q=1;q<=curW;q++)wkAll.push(q);
+  var prog=[],lifts=[];L3.forEach(function(l){var ws=Object.keys(e1w[l]).map(Number).sort(function(a,b){return a-b});if(ws.length>=2){var a=e1w[l][ws[0]],b=e1w[l][ws[ws.length-1]];prog.push((b-a)/a*100);lifts.push({l:l,from:a,to:b,pct:Math.round((b-a)/a*1000)/10})}});
+  var exr=Object.keys(exm).map(function(n){return exm[n]}).filter(function(o){return Object.keys(o.sid).length>=2}).map(function(o){o.pts.sort(function(a,b){return a.at<b.at?-1:1});var f=o.pts[0],l=o.pts[o.pts.length-1],useE=f.e1>0&&l.e1>0,a=useE?f.e1:f.top,b=useE?l.e1:l.top;return{n:o.n,sessions:Object.keys(o.sid).length,metric:useE?"e1RM":"top set",from:a,to:b,pct:a?Math.round((b-a)/a*1000)/10:0}}).sort(function(a,b){return b.sessions-a.sessions}).slice(0,8);
+  notes.sort(function(a,b){return a.date<b.date?1:-1});fails.sort(function(a,b){return a.date<b.date?1:-1});
+  return{unit:Sx.unit||"lb",progName:P.name,curW:curW,maxW:mw,planD:planD,planSets:planSets,done:done,started:started,logN:logN,skipped:skipped,failN:failN,grindN:grindN,prs:prs,
+    adherence:planD?Math.min(100,Math.round(started/planD*100)):null,setsPct:planSets?Math.min(100,Math.round(logN/planSets*100)):null,
+    avgDev:devs.length?Math.round(devs.reduce(function(a,b){return a+b},0)/devs.length*10)/10:null,progPct:prog.length?Math.round(prog.reduce(function(a,b){return a+b},0)/prog.length*10)/10:null,
+    lifts:lifts,e1w:e1w,vol:vol,logged:logged,planS:planS,failed:failed,grind:grind,wkAll:wkAll,exr:exr,notes:notes.slice(0,12),fails:fails.slice(0,10)}}
+function svgCols(items,o){o=o||{};var W=320,H=140,L=34,R=8,T=8,B=22;if(!items.length)return'<p class="note">No data yet.</p>';
+  var mx=o.max||Math.max.apply(null,items.map(function(i){return i.segs.reduce(function(a,s){return a+s.v},0)}));if(!(mx>0))mx=1;var n=items.length,bw=Math.min(28,(W-L-R)/n*0.7),fmt=o.fmt||function(v){return Math.round(v)};
+  var out='<svg class="svgc" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||"Chart")+'">';
+  for(var g=0;g<=2;g++){var v=mx*g/2,yy=T+(1-g/2)*(H-T-B);out+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="var(--mute)">'+fmt(v)+'</text>'}
+  items.forEach(function(it,i){var cx=L+(i+0.5)*(W-L-R)/n,yb=H-B;it.segs.forEach(function(sg){var hh=Math.max(0,sg.v/mx*(H-T-B));yb-=hh;out+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+yb.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2" fill="'+sg.color+'"><title>'+esc(it.label)+': '+fmt(sg.v)+'</title></rect>'});
+    out+='<text x="'+cx.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--mute)">'+esc(it.label)+'</text>'});
+  return out+'</svg>'}
+function kpi(label,val,sub,tone){return'<div class="kpi'+(tone?' '+tone:'')+'"><span>'+esc(label)+'</span><b>'+val+'</b>'+(sub?'<em>'+esc(sub)+'</em>':'')+'</div>'}
+function renderLifterView(){var cf=ui.cf,h='<div class="row2"><button class="chip" data-act="cfback">&larr; All lifters</button><span><button class="chip" data-act="cfrefresh">Refresh</button></span></div>';
+  h+='<section class="card"><h3>'+esc(cf.email)+'</h3>';
+  if(cf.loading){main.innerHTML=h+'<p class="note">Loading their data...</p></section>';return}
+  if(cf.err){main.innerHTML=h+'<div class="err">'+esc(cf.err)+'</div></section>';return}
+  var st=cf.stats;if(!st||st.err){main.innerHTML=h+'<p class="note">'+esc(st&&st.err||"No data.")+'</p></section>';return}
+  var U=st.unit;h+='<p class="note"><b>'+esc(st.progName)+'</b> · week '+st.curW+' of '+st.maxW+'</p><button class="go" data-act="cfedit">Edit their program</button> <span class="note">Sessions they have already logged are locked.</span></section>';
+  var okc=function(v,g,w){return v==null?"":v>=g?"good":v>=w?"warn":"bad"};
+  h+='<div class="kpis">'+kpi("Sessions started",st.adherence==null?"-":st.adherence+"%",st.started+" of "+st.planD+" planned",okc(st.adherence,85,65))
+    +kpi("Sets completed",st.setsPct==null?"-":st.setsPct+"%",st.logN+" of "+st.planSets+" planned",okc(st.setsPct,85,65))
+    +kpi("Missed reps",st.failN,(st.logN?Math.round(st.failN/st.logN*100):0)+"% of logged sets",st.failN===0?"good":st.failN/Math.max(1,st.logN)<0.08?"warn":"bad")
+    +kpi("Grinders",st.grindN,"RPE 1 or more over target",st.grindN/Math.max(1,st.logN)<0.1?"good":"warn")
+    +kpi("Avg RPE vs target",st.avgDev==null?"-":(st.avgDev>0?"+":"")+st.avgDev,st.avgDev==null?"":st.avgDev>0.5?"running hotter than planned":st.avgDev<-0.5?"easier than planned":"on target",st.avgDev==null?"":Math.abs(st.avgDev)<=0.5?"good":"warn")
+    +kpi("e1RM progress",st.progPct==null?"-":(st.progPct>0?"+":"")+st.progPct+"%","avg of squat, bench, deadlift",st.progPct==null?"":st.progPct>=0?"good":"bad")
+    +kpi("PRs, last 4 weeks",st.prs,"",st.prs>0?"good":"")+kpi("Skipped sets",st.skipped,"","")+'</div>';
+  var colours={bench:"var(--acc)",deadlift:"var(--ok)",squat:"var(--warn)"};
+  var ser0=["bench","deadlift","squat"].map(function(l){return{color:colours[l],pts:Object.keys(st.e1w[l]).map(Number).sort(function(a,b){return a-b}).map(function(w){return[w,st.e1w[l][w]]})}});
+  h+='<section class="card"><h3>Estimated 1RM by week</h3><div class="leg"><span><i style="background:var(--acc)"></i>Bench</span><span><i style="background:var(--ok)"></i>Deadlift</span><span><i style="background:var(--warn)"></i>Squat</span></div>'+svgLine(ser0)+(st.lifts.length?'<p class="note">'+st.lifts.map(function(x){return esc(x.l)+' '+x.from+' to '+x.to+' '+U+' ('+(x.pct>0?"+":"")+x.pct+'%)'}).join(' · ')+'</p>':'<p class="note">Needs RPE logged on lifts tagged bench, squat or deadlift over at least two weeks.</p>')+'</section>';
+  h+='<section class="card"><h3>Sets completed by week</h3>'+svgCols(st.wkAll.map(function(w){var p=st.planS[w]?Math.min(100,Math.round((st.logged[w]||0)/st.planS[w]*100)):0;return{label:"W"+w,segs:[{v:p,color:p>=85?"var(--ok)":p>=65?"var(--warn)":"var(--bad,#e5484d)"}]}}),{max:100,fmt:function(v){return Math.round(v)+"%"},label:"Sets completed by week"})+'</section>';
+  h+='<section class="card"><h3>Missed reps and grinders by week</h3><div class="leg"><span><i style="background:var(--bad,#e5484d)"></i>Missed reps</span><span><i style="background:var(--warn)"></i>RPE 1+ over target</span></div>'+svgCols(st.wkAll.map(function(w){return{label:"W"+w,segs:[{v:st.failed[w]||0,color:"var(--bad,#e5484d)"},{v:st.grind[w]||0,color:"var(--warn)"}]}}),{label:"Missed reps and grinders"})+'</section>';
+  h+='<section class="card"><h3>Weekly volume</h3>'+svgBars(st.wkAll.map(function(w){return[w,Math.round(st.vol[w]||0)]}),"var(--acc)")+'</section>';
+  if(st.exr.length){h+='<section class="card"><h3>Progression by exercise</h3><div class="rtab">'+st.exr.map(function(x){return'<div><span>'+esc(x.n)+'</span><b>'+x.from+' to '+x.to+' '+U+'</b><span class="note">'+(x.pct>0?"+":"")+x.pct+'% '+x.metric+'</span></div>'}).join("")+'</div></section>'}
+  if(st.fails.length){h+='<section class="card"><h3>Missed rep targets</h3>'+st.fails.map(function(f){return'<p class="note" style="margin:6px 0"><b>'+esc(f.name)+'</b> · week '+f.w+' · '+esc(shortDate(f.date))+'<br>Target '+esc(f.tgt)+', did '+esc(f.got)+'</p>'}).join("")+'</section>'}
+  if(st.notes.length){h+='<section class="card"><h3>Notes and skips</h3>'+st.notes.map(function(n){return'<p class="note" style="margin:6px 0"><b>'+esc(n.who)+'</b> · '+esc(shortDate(n.date))+(n.txt?'<br>'+esc(n.txt):'')+'</p>'}).join("")+'</section>'}
+  main.innerHTML=h}
+
 function openEditor(id){
   ui.edit=id;ui.msg="";ui.mode="form";ui.bw=1;
   var text=id==="new"?"# My program\nbase bench=400 deadlift=590 squat=540\n\n## Week 1\n### Tue Bench\nBench press | 1x5@7 top + 3x5@6 back | lift=bench | vel\n":(PROGS[id]?PROGS[id].text:"");
@@ -1384,6 +1507,14 @@ document.addEventListener("click",function(e){
   else if(a==="backup"){var bdata=JSON.stringify({exported:new Date().toISOString(),settings:S,programs:PROGS,sessions:SESS,activities:ACTS},null,1);
     claude.use("downloads").then(function(dl){if(!dl)throw 0;return dl.save({filename:"lift-log-backup-"+ymd(new Date())+".json",data:bdata})}).then(function(){var bx=document.getElementById("bkbox");if(bx)bx.innerHTML='<p class="note">Backup downloaded.</p>'}).catch(function(){var bx=document.getElementById("bkbox");bx.innerHTML='<p class="note">Download unavailable here. Copy this text and paste it into a note.</p><textarea readonly style="width:100%;height:120px"></textarea>';bx.querySelector("textarea").value=bdata})}
   else if(a==="expact"){var data=actCsv();claude.use("downloads").then(function(dl){if(!dl)throw 0;return dl.save({filename:"activities.csv",data:data})}).catch(function(){var bx=document.getElementById("actbox");bx.innerHTML='<textarea readonly></textarea>';bx.querySelector("textarea").value=data})}
+  else if(a==="cfopen"){openLifter(t.dataset.v,t.dataset.e)}
+  else if(a==="cfback"){ui.cf=null;ui.cl=null;render()}
+  else if(a==="cfrefresh"){openLifter(ui.cf.id,ui.cf.email)}
+  else if(a==="cfedit"){coachEnter()}
+  else if(a==="cfexit"){coachExit(true)}
+  else if(a==="cfinvite"){window.llCoach.createInvite().then(function(c){ui.cl.invite=c;render()}).catch(function(e){ui.cl.err=(e&&e.message)||"Could not create a code";render()})}
+  else if(a==="cfjoin"){var cv=(document.getElementById("cfcode")||{}).value||"";window.llCoach.accept(cv.trim()).then(function(){ui.cl=null;render()}).catch(function(e){ui.cl.msg=(e&&e.message)||"That code did not work.";ui.cl.bad=true;render()})}
+  else if(a==="cfunlink"){if(confirm("Unlink? Neither of you will see the other's data afterwards.")){window.llCoach.unlink(t.dataset.c,t.dataset.l).then(function(){ui.cl=null;ui.cf=null;render()}).catch(function(e){ui.cl.err=(e&&e.message)||"Could not unlink";render()})}}
   else if(a==="newp"){ui.tab="prog";openEditor("new")}
   else if(a==="edit"){openEditor(t.dataset.v)}
   else if(a==="dupp"){ui.tab="prog";dupProg(t.dataset.v)}
