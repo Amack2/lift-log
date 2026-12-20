@@ -639,6 +639,7 @@ function logTimed(k,secs){
   if(ui.tmr)delete ui.tmr[k];saveSess(ui.week,ui.day);lastLog=Date.now();rerenderRow(k);refreshCounts();return true}
 setInterval(function(){if(!ui.tmr)return;document.querySelectorAll(".tmv[data-tk]").forEach(function(e){var t0=ui.tmr[e.dataset.tk];if(t0)e.textContent=fmtT((Date.now()-t0)/1000)})},500);
 function snHTML(w,d,k,logged){var st=sess(w,d),v=st&&st.sn&&st.sn[k]||"";if(!v&&!(ui.sno&&ui.sno[k]))return logged?'<button class="link snb" data-act="snote" data-k="'+k+'">Note</button>':"";return'<input class="xn3" data-sn2="'+k+'" value="'+esc(v)+'" placeholder="Note on this set (felt heavy, pinch, grip slipped)">'}
+function carryWt(ex,i,pr,st){if(pr&&pr.wt!=null)return null;if(!st||!st.sets)return null;for(var j=i-1;j>=0;j--){var x=st.sets[setKey(ex,j)];if(x&&!x.skip&&!x.timed&&!x.cardio&&x.wt!=null&&x.wt!==""&&+x.wt>0)return x.wt}return null}
 function rowHTML(P,w,d,ex,i){
   if(ex.type==="time")return timedRow(P,w,d,ex,i);
   var s=ex.sets[i],k=setKey(ex,i),st=sess(w,d),L=st&&st.sets&&st.sets[k];
@@ -648,9 +649,10 @@ function rowHTML(P,w,d,ex,i){
     if(L.skip)return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span>Skipped: '+esc(L.note||"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div></div>';
     return'<div class="set" data-k="'+k+'"><div class="pres">'+pres+'</div><div class="logged"><span><span class="m">'+(L.bw!=null?esc(sg(+L.wt))+' '+UL()+' x '+esc(L.reps)+'</span> ('+esc(+L.wt+ +L.bw)+' total)':esc(L.wt)+' '+UL()+' x '+esc(L.reps)+'</span>')+''+(L.rpe!=null?' @ '+esc(L.rpe):"")+(L.vel?' · '+esc(L.vel)+' m/s':"")+(L.e1?' · e1RM '+esc(L.e1):"")+'</span><button class="link" data-act="undo" data-k="'+k+'">Undo</button></div>'+prBadges(L)+snHTML(w,d,k,true)+'</div>';
   }
-  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'" data-xid="'+esc(ex.id)+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt,ex)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
+  var cw=carryWt(ex,i,pr,st);
+  return'<div class="set" data-k="'+k+'" data-v="'+(needV?1:0)+'" data-r="'+(needR?1:0)+'" data-bw="'+(isBw(ex)?1:0)+'" data-pw="'+(pr.wt!=null?pr.wt:"")+'" data-cw="'+(cw!=null?cw:"")+'" data-xid="'+esc(ex.id)+'"><div class="pres">'+pres+(isBar(ex)?'<span class="plm" data-plm>'+plateMini(pr.wt,ex)+'</span>':'')+'</div>'+lastHTML(ex,i,w,d)+
   '<div class="grid">'+
-  '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)?"0":""))+'"></div>'+
+  '<div><label>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</label><input inputmode="'+(isBw(ex)?"text":"decimal")+'" data-f="wt" placeholder="'+(pr.wt!=null?pr.wt:(isBw(ex)?"0":""))+'"'+(cw!=null?' value="'+esc(cw)+'"':"")+'></div>'+
   '<div><label>Reps</label><input inputmode="numeric" data-f="reps" placeholder="'+s.reps+'"></div>'+
   '<div><label>RPE'+(needR?"":" (opt)")+'</label><input inputmode="decimal" data-f="rpe" placeholder="'+(s.rpe!=null?s.rpe:"")+'"></div>'+
   (hasVel()?'<div><label>m/s'+(needV?"":" (opt)")+'</label><input inputmode="decimal" data-f="vel" placeholder="'+(needV?"req":"")+'"></div>':'')+
@@ -1535,7 +1537,11 @@ function logSet(k,el){
   if(B!=null){st.sets[k].bw=B;st.sets[k].total=r.wt+B}
   saveSess(ui.week,ui.day);lastLog=Date.now();rerenderRow(k);refreshDrops(o.ex);refreshCounts();
 }
-function refreshDrops(ex){if(!ex.sets||!ex.sets.some(function(x){return x.drop!=null}))return;var st=sess(ui.week,ui.day);ex.sets.forEach(function(x,j){var kk=setKey(ex,j);if(x.drop!=null&&!(st&&st.sets&&st.sets[kk]))rerenderRow(kk)})}
+function refreshDrops(ex){if(!ex.sets||ex.type==="cardio"||ex.type==="time")return;var st=sess(ui.week,ui.day);ex.sets.forEach(function(x,j){var kk=setKey(ex,j);if(st&&st.sets&&st.sets[kk])return;
+  if(x.drop!=null){rerenderRow(kk);return}
+  var el=main.querySelector('.set[data-k="'+kk+'"]');if(!el||el.dataset.pw!=="")return;
+  var g=function(f){var q=el.querySelector('[data-f="'+f+'"]');return q?q.value.trim():""};
+  if(g("reps")||g("rpe")||g("vel"))return;if(g("wt")!==(el.dataset.cw||""))return;rerenderRow(kk)})}
 function undo(k){var st=sess(ui.week,ui.day);if(!st)return;delete st.sets[k];st.fin=false;saveSess(ui.week,ui.day);rerenderRow(k);var o=exOf(k);if(o)refreshDrops(o.ex);refreshCounts()}
 function csv(){
   var rows=[["Date","Program","Week","Day","Exercise","SetType","SetNo","Weight","TotalWithBodyweight","Unit","Reps","RPE","VelocityMS","E1RM","Skipped","Note","Seconds","ExerciseNote","SessionNote","SetNote","Swapped"]];
