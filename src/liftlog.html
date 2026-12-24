@@ -1293,8 +1293,9 @@ function prBadges(L){return(L.pr||[]).map(function(p){return'<div class="prb">ğŸ
 function prHint(P,ex,s,pr){
   if(isBw(ex)||pr.wt==null)return"";var V=dispName(ex),st=prState(),sv=st[V];if(!sv||!sv.sets.length)return"";
   var wt=+pr.wt,best=0;sv.sets.forEach(function(p){if(p.r>=s.reps&&p.L>best)best=p.L});
-  if(wt>sv.maxL)return'<div class="prh">Heavier than you have ever lifted (best so far '+sv.maxL+' lb)</div>';
-  if(wt>best)return'<div class="prh">PR attempt: your best for '+s.reps+' rep'+(s.reps>1?"s":"")+(best?' is '+best+' lb':' is new')+'</div>';
+  var pe=s.rpe!=null?e1(wt,s.reps,s.rpe):null,ePR=pe&&sv.e1&&pe>sv.e1,rPR=wt>best,rp=s.reps+' rep'+(s.reps>1?"s":"");
+  if(ePR)return'<div class="prh">Heavier than you have ever lifted: this set is an estimated '+pe+' lb 1RM (best so far '+sv.e1+' lb)'+(rPR?'. It is also a '+s.reps+'-rep PR attempt'+(best?' (best is '+best+' lb)':''):'')+'</div>';
+  if(rPR)return'<div class="prh">PR attempt: your best for '+rp+(best?' is '+best+' lb':' is new')+'</div>';
   return'<div class="prh dim">Your best for '+s.reps+' rep'+(s.reps>1?"s":"")+': '+best+' lb</div>'}
 function trendSeries(name,metric){var by={};allLogged().forEach(function(x){if(x.v!==name)return;var b=by[x.sid]||(by[x.sid]={date:x.date,at:x.at,top:0,vol:0,e1:0});if(x.L>b.top)b.top=x.L;b.vol+=x.L*x.r;if(x.e1&&x.e1>b.e1)b.e1=x.e1});
   return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.at<b.at?-1:1}).map(function(b){return{date:b.date,v:metric==="e1"?b.e1:metric==="vol"?Math.round(b.vol):b.top}}).filter(function(p){return p.v>0})}
