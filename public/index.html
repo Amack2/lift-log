@@ -367,6 +367,7 @@ function parseProg(text){
       else if(q=o.match(/^bar\s*=\s*(.+)$/i))opt.bar=q[1].trim();
       else if(q=o.match(/^warm(?:up)?(?:\s*=\s*(0|1|yes|no))?$/i))opt.warm=!(q[1]&&/^(0|no)$/i.test(q[1]));
       else if(q=o.match(/^ss\s*=\s*([A-Za-z0-9]{1,3})$/i))opt.ss=q[1].toUpperCase();
+      else if(q=o.match(/^lock\s*=\s*(sub|skip|both)$/i))opt.lock=q[1].toLowerCase();
       else if(q=o.match(/^prog\s*=\s*\+?(\d+(?:\.\d+)?)$/i))opt.prog=parseFloat(q[1]);
       else if(q=o.match(/^zone\s*=\s*(.+)$/i))opt.zone=q[1].trim();
       else if(q=o.match(/^hr\s*=\s*(.+)$/i))opt.hr=q[1].trim();
@@ -393,7 +394,7 @@ function parseProg(text){
       groups.push({n:cnt,reps:+q[2],rpe:rp,kind:(q[9]||(dr!=null?"back":"set")).toLowerCase(),fixed:fx,lo:lo,hi:hi,pct:pc,drop:dr})});
     if(bad)continue;
     cw.forEach(function(w){var day=P.weeks[w][cd.k],c2=day.exercises.filter(function(e){return e.name===parts[0]}).length;
-      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups)),mins:opt.mins,zone:opt.zone,hr:opt.hr,dist:opt.dist,eff:opt.eff,bar:opt.bar,warm:opt.warm||null,ss:opt.ss||null,prog:opt.prog||null};
+      var ex={name:parts[0],equip:opt.equip,group:opt.group,pattern:opt.pattern,bw:opt.bw,type:opt.type,lift:opt.lift,vel:opt.vel,note:opt.note,e1rm:opt.e1rm,band:opt.band,mods:JSON.parse(JSON.stringify(opt.mods)),groups:JSON.parse(JSON.stringify(groups)),mins:opt.mins,zone:opt.zone,hr:opt.hr,dist:opt.dist,eff:opt.eff,bar:opt.bar,warm:opt.warm||null,ss:opt.ss||null,lock:opt.lock||null,prog:opt.prog||null};
       day.exercises.push(finishEx(ex,c2))})
   }
   if(!Object.keys(P.weeks).length&&!P.errors.length)P.errors.push("No weeks found. Start with '## Week 1' and '### Tue Day name'.");
@@ -418,7 +419,7 @@ function ser(P){
         if(ex.type==="cardio"){if(ex.dist)line.push("dist="+ex.dist);if(ex.zone)line.push("zone="+ex.zone);if(ex.hr)line.push("hr="+ex.hr);if(ex.eff)line.push("effort="+ex.eff)}
         if(ex.lift)line.push("lift="+ex.lift);else if(ex.type==="rpe")line.push("type=rpe");
         if(ex.bar)line.push("bar="+String(ex.bar).replace(/\|/g,"/"));
-        if(ex.warm)line.push("warm");if(ex.ss)line.push("ss="+ex.ss);if(ex.prog)line.push("prog=+"+ex.prog);
+        if(ex.warm)line.push("warm");if(ex.ss)line.push("ss="+ex.ss);if(ex.lock)line.push("lock="+ex.lock);if(ex.prog)line.push("prog=+"+ex.prog);
         if(ex.type==="rpe"&&ex.e1rm)line.push("e1rm="+ex.e1rm);
         if(ex.type==="rpe"&&ex.band)line.push("range="+ex.band);
         if(ex.equip)line.push("equip="+ex.equip);
@@ -556,7 +557,7 @@ async function saveProg(id,text){
 // ---------- rendering ----------
 var main=document.getElementById("main");
 // ---- offer to carry a week-1 edit forward to the rest of the block
-var GP=["n","reps","rpe","fixed","lo","hi","pct","drop","kind"],XP=["e1rm","note","bar","mins","dist","zone","hr","eff"],GN={n:"sets",reps:"reps",rpe:"RPE",fixed:"weight",lo:"weight range",hi:"weight range",pct:"% of max",drop:"% off top set",kind:"set type",e1rm:"start 1RM",note:"note",bar:"bar",mins:"minutes",dist:"distance",zone:"zone",hr:"target HR",eff:"effort"};
+var GP=["n","reps","rpe","fixed","lo","hi","pct","drop","kind"],XP=["e1rm","note","bar","mins","dist","zone","hr","eff","lock"],GN={lock:"skip/swap lock",n:"sets",reps:"reps",rpe:"RPE",fixed:"weight",lo:"weight range",hi:"weight range",pct:"% of max",drop:"% off top set",kind:"set type",e1rm:"start 1RM",note:"note",bar:"bar",mins:"minutes",dist:"distance",zone:"zone",hr:"target HR",eff:"effort"};
 function exSnap(ex){var o={x:{},g:(ex.groups||[]).map(function(g){var c={};GP.forEach(function(k){c[k]=g[k]==null?null:g[k]});return c})};XP.forEach(function(k){o.x[k]=ex[k]==null?null:ex[k]});return o}
 function exDiff(a,b){var out=[];if(a.g.length!==b.g.length){out.push({t:"groups",v:JSON.parse(JSON.stringify(b.g)),label:"sets and reps"});}else a.g.forEach(function(g,i){GP.forEach(function(k){if(g[k]!==b.g[i][k])out.push({t:"g",i:i,k:k,v:b.g[i][k],label:GN[k]+(a.g.length>1?" (set "+(i+1)+")":"")})})});
   XP.forEach(function(k){if(a.x[k]!==b.x[k])out.push({t:"x",k:k,v:b.x[k],label:GN[k]})});return out}
@@ -657,7 +658,7 @@ function rowHTML(P,w,d,ex,i){
   '<div><label>RPE'+(needR?"":" (opt)")+'</label><input inputmode="decimal" data-f="rpe" placeholder="'+(s.rpe!=null?s.rpe:"")+'"></div>'+
   (hasVel()?'<div><label>m/s'+(needV?"":" (opt)")+'</label><input inputmode="decimal" data-f="vel" placeholder="'+(needV?"req":"")+'"></div>':'')+
   '<button class="go" data-act="log" data-k="'+k+'" disabled>Log</button></div>'+
-  snHTML(w,d,k,false)+'<button class="link skp" data-act="skipo" data-k="'+k+'">Skip</button>'+(snHTML(w,d,k,false)?'':'<button class="link skp" data-act="snote" data-k="'+k+'">Note</button>')+'</div>';
+  snHTML(w,d,k,false)+(lkSkip(ex)?'':'<button class="link skp" data-act="skipo" data-k="'+k+'">Skip</button>')+(snHTML(w,d,k,false)?'':'<button class="link skp" data-act="snote" data-k="'+k+'">Note</button>')+'</div>';
 }
 
 // ---------- plate calculator ----------
@@ -737,7 +738,7 @@ function renderToday(){
     prevSS=ex.type==="cardio"?null:(ex.ss||null);
     if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex).replace(/<\/section>$/,xnote(w,d,ex)+'</section>');return}
     if(ex.type==="time"){h+='<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+=xnote(w,d,ex)+'</section>';return}
-    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+'"><div class="exh"><h3>'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+swapBtn(w,d,ex)+'</div>'+swapBox(w,d,ex)+warmHTML(P,w,d,ex)+
+    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+'"><div class="exh"><h3>'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+swapBtn(w,d,ex)+skipExBtn(w,d,ex)+'</div>'+lockNote(ex)+swapBox(w,d,ex)+(ui.skipx===ex.id?'<div class="skip"><input placeholder="Reason for skipping the whole exercise (required)" data-f="why"><button class="go" data-act="skipxc">Skip it</button><button class="link" data-act="skipxx">Cancel</button></div>':"")+warmHTML(P,w,d,ex)+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+=xnote(w,d,ex)+'</section>';
@@ -1003,6 +1004,7 @@ function weekColHTML(D,w){
       if(isBar(ex))h+=sel([["","Bar: auto ("+barFor({name:ex.name,equip:ex.equip}).n+")"]].concat(BARS().map(function(b){return[b.n,b.n+" ("+b.w+" "+UL()+")"]})),ex.bar||"",'data-fld="ebar" title="Bar used by the plate lines" '+p);
       h+=sel([["","No warm-ups"],["1","Warm-up ramp"]],ex.warm?"1":"",'data-fld="ewarm" title="Show a suggested warm-up ramp (bar, 50%, 70%, 85% of the first working weight) above the working sets. Warm-ups are not counted in volume or PRs." '+p);
       h+=sel([["","No superset"],["A","Superset A"],["B","Superset B"],["C","Superset C"],["D","Superset D"]],ex.ss||"",'data-fld="ess" title="Exercises next to each other with the same letter are shown as one superset: do them back to back." '+p);
+      h+=sel([["","Lifter can skip and swap"],["sub","Lock swapping"],["skip","Lock skipping"],["both","Lock skipping and swapping"]],ex.lock||"",'data-fld="elock" title="Stop the lifter from skipping this exercise or swapping it for another one." '+p);
       if(ex.type!=="tm"&&!ex.lift)h+=inp(ex.prog,'data-fld="eprog" step="0.5" '+p+' title="Progression step: the lifter is told to add this much weight next time if all reps were hit at or under the target RPE." placeholder="+ per week ('+UL()+')"',"number");
       h+='</div><div class="grp hd"><span>Weight</span><span>Sets</span><span>Reps</span><span>RPE</span><span>Type</span><span></span></div>';
       ex.groups.forEach(function(g,gi){
@@ -1040,10 +1042,15 @@ function modPhrase(m){var k=modKind(m.t),t=String(m.t).toLowerCase(),v=m.v;if(!v
   if(k==="band"){var b=BANDS.filter(function(x){return x[0]===v})[0];return t+" ("+v+(b?", "+b[1]+" lb":"")+")"}
   if(k==="lb")return t+" ("+v+" lb)";if(k==="sec")return v+" s "+t;if(k==="in")return t+" "+v+" in";return t+" "+v}
 function ssPos(P,w,d,ex){var l=exs(P,w,d).filter(function(x){return x.ss===ex.ss}),n=l.indexOf(ex)+1;return l.length>1?n:""}
-function swapBtn(w,d,ex){if(isFin(w,d))return"";return'<button class="link swp" data-act="swapo" data-xid="'+esc(ex.id)+'" title="Do a different exercise today (machine taken, injury, travelling). Only this session changes, not the program.">'+(swapOf(ex)?'Change swap':'Swap')+'</button>'}
+function lkSub(ex){return ex.lock==="sub"||ex.lock==="both"}
+function lkSkip(ex){return ex.lock==="skip"||ex.lock==="both"}
+function skipExBtn(w,d,ex){if(isFin(w,d)||lkSkip(ex)||ex.type==="cardio")return"";var st=sess(w,d),open=false,left=0;ex.sets.forEach(function(x,i){if(!(st&&st.sets&&st.sets[setKey(ex,i)]))left++});if(!left)return"";
+  return'<button class="link swp" data-act="skipxo" data-xid="'+esc(ex.id)+'" title="Skip every set you have not done yet on this exercise. You give a reason.">Skip exercise</button>'}
+function lockNote(ex){var m=ex.lock==="both"?"Skipping and swapping are locked by your coach":ex.lock==="sub"?"Swapping is locked by your coach":ex.lock==="skip"?"Skipping is locked by your coach":"";return m&&!ui.D?'<div class="note" style="margin:2px 0 4px">'+m+'</div>':""}
+function swapBtn(w,d,ex){if(isFin(w,d)||lkSub(ex))return"";return'<button class="link swp" data-act="swapo" data-xid="'+esc(ex.id)+'" title="Do a different exercise today (machine taken, injury, travelling). Only this session changes, not the program.">'+(swapOf(ex)?'Change swap':'Swap')+'</button>'}
 function knownNames(){var seen={};allLogged().forEach(function(x){var n=x.exm||x.ex;if(n)seen[n]=1});return Object.keys(seen).sort()}
 function swapBox(w,d,ex){if(!ui.swapOpen||ui.swapOpen!==ex.id)return"";var st=sess(w,d),cur=st&&st.swap&&st.swap[ex.id]||"";
-  return'<div class="swbx"><input data-sw="1" list="swl" placeholder="Swap for (type a name)" value="'+esc(cur)+'"><datalist id="swl">'+knownNames().map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist><button class="go" data-act="swaps" data-xid="'+esc(ex.id)+'">Swap</button>'+(cur?'<button class="link" data-act="swapx" data-xid="'+esc(ex.id)+'">Undo swap</button>':'')+'<button class="link" data-act="swapc">Cancel</button></div>'}
+  return'<div class="swbx"><input data-sw="1" list="swl" placeholder="Swap for (type a name)" value="'+esc(cur)+'"><datalist id="swl">'+knownNames().map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist><label class="note" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-swnext="1"'+(ui.swNext?' checked':'')+'> Also swap it next week</label><button class="go" data-act="swaps" data-xid="'+esc(ex.id)+'">Swap</button>'+(cur?'<button class="link" data-act="swapx" data-xid="'+esc(ex.id)+'">Undo swap</button>':'')+'<button class="link" data-act="swapc">Cancel</button></div>'}
 function warmList(P,w,d,ex){if(!ex.warm||isBw(ex)||!ex.sets||!ex.sets.length)return null;var top=presc(P,w,ex,ex.sets[0]).wt;if(top==null){var ls=lastSet(ex,0,w,d);top=ls&&ls.x&&!ls.x.skip?+ls.x.wt:null}
   if(!(top>0))return[];var bar=isBar(ex)?barW(ex):0,out=[];
   if(bar>0&&bar<top*0.55)out.push({wt:bar,reps:10});
@@ -1150,6 +1157,7 @@ function formField0(t){
   else if(f==="ebar"){ex.bar=t.value||null}
   else if(f==="ewarm"){ex.warm=t.value==="1"?true:null}
   else if(f==="ess"){ex.ss=t.value||null}
+  else if(f==="elock"){ex.lock=t.value||null}
   else if(f==="eprog"){var pv=num(t.value);ex.prog=pv>0?pv:null}
   else if(f==="ezone")ex.zone=t.value.trim();
   else if(f==="edist"){var dv=parseFloat(t.value);ex.dist=dv>0?Math.min(1000,dv):null}
@@ -1563,7 +1571,18 @@ document.addEventListener("click",function(e){
   if(a==="shareimp"){var tx2=ui.shared&&ui.shared.text;if(tx2){var nm3=parseProg(tx2).name||"Shared program",names3=Object.keys(PROGS).map(function(k){return PROGS[k].name});if(names3.indexOf(nm3)>=0){var n3=2;while(names3.indexOf(nm3+" (shared "+n3+")")>=0)n3++;nm3=nm3+" (shared "+n3+")"}tx2=tx2.replace(/^#\s+.+$/m,"# "+nm3);ui.D=parseProg(tx2);ui.bw=1;ui.mode="form";ui.edit="new";saveProg(null,tx2).then(function(){if(ui.edit&&ui.edit!=="new"){ui.shared=null;try{history.replaceState(null,"",String(location.href).split("#")[0])}catch(x){}ui.msg="Imported. You are now editing "+nm3+"."}render()})}return}
   if(a==="swapo"){ui.swapOpen=t.dataset.xid;render();setTimeout(function(){var i=document.querySelector("[data-sw]");if(i)i.focus()},50);return}
   if(a==="swapc"){ui.swapOpen=null;render();return}
-  if(a==="swaps"){var iv2=t.parentNode.querySelector("[data-sw]"),nm2=iv2?iv2.value.trim():"";var st3=ensure(ui.week,ui.day);st3.swap=st3.swap||{};if(nm2)st3.swap[t.dataset.xid]=nm2;else delete st3.swap[t.dataset.xid];saveSess(ui.week,ui.day);ui.swapOpen=null;lastLog=Date.now();render();return}
+  if(a==="swaps"){var iv2=t.parentNode.querySelector("[data-sw]"),nm2=iv2?iv2.value.trim():"";var st3=ensure(ui.week,ui.day);st3.swap=st3.swap||{};if(nm2)st3.swap[t.dataset.xid]=nm2;else delete st3.swap[t.dataset.xid];saveSess(ui.week,ui.day);
+    var nx=t.parentNode.querySelector("[data-swnext]"),want=!!(nx&&nx.checked);ui.swNext=false;ui.swapOpen=null;lastLog=Date.now();
+    if(want&&nm2){var Pn=activeP(),w1=ui.week+1,ok=false;
+      if(Pn&&w1<=maxWeek(Pn)&&!isFin(w1,ui.day)){var l2=exs(Pn,w1,ui.day),m2=null;l2.forEach(function(e){if(e.id===t.dataset.xid)m2=e});
+        if(m2&&!lkSub(m2)){var s5=ensure(w1,ui.day);s5.swap=s5.swap||{};s5.swap[t.dataset.xid]=nm2;saveSess(w1,ui.day);ok=true}}
+      ui.msg2=ok?"Swapped here and in week "+w1+".":"Swapped here. Next week has no matching exercise on this day, or swapping is locked there."}
+    render();if(ui.msg2){note(ui.msg2);ui.msg2=""}return}
+  if(a==="skipxo"){ui.skipx=t.dataset.xid;render();return}
+  if(a==="skipxc"){var ib=t.parentNode.querySelector("input"),why3=ib?ib.value.trim():"";if(!why3){if(ib)ib.classList.add("bad");return}
+    var ex9=null;exs(activeP(),ui.week,ui.day).forEach(function(e){if(e.id===ui.skipx)ex9=e});if(ex9&&!lkSkip(ex9)){var st9=ensure(ui.week,ui.day);ex9.sets.forEach(function(x,i){var kk=setKey(ex9,i);if(!st9.sets[kk])st9.sets[kk]={ex:fullName(ex9),lift:ex9.lift||"",kind:x.k,n:i+1,skip:true,note:why3,at:new Date().toISOString()}});saveSess(ui.week,ui.day)}
+    ui.skipx=null;render();return}
+  if(a==="skipxx"){ui.skipx=null;render();return}
   if(a==="swapx"){var st4=sess(ui.week,ui.day);if(st4&&st4.swap){delete st4.swap[t.dataset.xid];saveSess(ui.week,ui.day)}ui.swapOpen=null;render();return}
   if(a==="wuok"){var st5=ensure(ui.week,ui.day);st5.wu=st5.wu||{};var kk2=t.dataset.wk;if(st5.wu[kk2])delete st5.wu[kk2];else st5.wu[kk2]=1;saveSess(ui.week,ui.day);lastLog=Date.now();var xid=kk2.replace(/-w\d+$/,"");ui.wuOpen=ui.wuOpen||{};ui.wuOpen[xid]=true;render();return}
   if(a==="snote"){ui.sno=ui.sno||{};ui.sno[t.dataset.k]=true;rerenderRow(t.dataset.k);var ni=main.querySelector('[data-sn2="'+t.dataset.k+'"]');if(ni)ni.focus();return}
