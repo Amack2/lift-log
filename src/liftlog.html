@@ -215,6 +215,11 @@ textarea.xn2{width:100%;min-height:0;box-sizing:border-box;margin-top:6px;paddin
 .rtab>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 nav[hidden],nav button[hidden]{display:none!important}
 .exa{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.exb{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;min-height:40px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}.exb:active{background:var(--acc);color:var(--accink)}
+.exl.col>*:not(.exh){display:none}.exl.col{padding-bottom:4px}.xsum{margin-left:auto}
+.xtog,.dtog{font:inherit;background:none;border:0;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 8px 6px 0;min-height:36px}.dtog{text-align:left;flex:1}.xtog .chv,.dtog .chv{display:inline-block;width:16px;color:var(--mute)}
+.exh h3[data-act]{cursor:pointer}
+.dayc.dcol>*:not(.row2){display:none}
+.dayc.dcol>.row2>span:not(.note){display:none}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -657,8 +662,10 @@ function renderToday(){
     if(ex.ss&&ex.ss!==prevSS&&ex.type!=="cardio")h+='<div class="ssl">Superset '+esc(ex.ss)+' \u00b7 do these back to back, then rest</div>';
     prevSS=ex.type==="cardio"?null:(ex.ss||null);
     if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex).replace(/<\/section>$/,xnote(w,d,ex)+'</section>');return}
-    if(ex.type==="time"){h+='<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+=xnote(w,d,ex)+'</section>';return}
-    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+'"><div class="exh"><h3>'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+(swapBtn(w,d,ex)||skipExBtn(w,d,ex)?'<div class="exa">'+swapBtn(w,d,ex)+skipExBtn(w,d,ex)+'</div>':'')+lockNote(ex)+swapBox(w,d,ex)+(ui.skipx===ex.id?'<div class="skip"><input placeholder="Reason for skipping the whole exercise (required)" data-f="why"><button class="go" data-act="skipxc">Skip it</button><button class="link" data-act="skipxx">Cancel</button></div>':"")+warmHTML(P,w,d,ex)+
+    var xk=w+"|"+d+"|"+ex.id,xcl=!!(ui.xc&&ui.xc[xk]),xdn=0;ex.sets.forEach(function(q,qi){var st0=sess(w,d);if(st0&&st0.sets&&st0.sets[setKey(ex,qi)])xdn++});
+    var xtog='<button class="xtog" data-act="xcol" data-xk="'+esc(xk)+'" aria-expanded="'+(xcl?'false':'true')+'" title="'+(xcl?'Show':'Hide')+' this lift"><span class="chv">'+(xcl?'\u25b8':'\u25be')+'</span></button>',xsum=xcl?'<span class="note xsum">'+xdn+' of '+ex.sets.length+' sets'+(xdn===ex.sets.length?' \u2713':'')+'</span>':'';
+    if(ex.type==="time"){h+='<section class="exl'+(xcl?' col':'')+'"><div class="exh">'+xtog+'<h3 data-act="xcol" data-xk="'+esc(xk)+'">'+esc(dispName(ex))+'</h3>'+xsum+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+=xnote(w,d,ex)+'</section>';return}
+    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+(xcl?' col':'')+'"><div class="exh">'+xtog+'<h3 data-act="xcol" data-xk="'+esc(xk)+'">'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+xsum+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+(swapBtn(w,d,ex)||skipExBtn(w,d,ex)?'<div class="exa">'+swapBtn(w,d,ex)+skipExBtn(w,d,ex)+'</div>':'')+lockNote(ex)+swapBox(w,d,ex)+(ui.skipx===ex.id?'<div class="skip"><input placeholder="Reason for skipping the whole exercise (required)" data-f="why"><button class="go" data-act="skipxc">Skip it</button><button class="link" data-act="skipxx">Cancel</button></div>':"")+warmHTML(P,w,d,ex)+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+=xnote(w,d,ex)+'</section>';
@@ -890,7 +897,8 @@ function weekColHTML(D,w){
     var X=day[d];
     if(!X){h+='<div class="card dayc rest" data-dayc="'+d+'"><b>'+DNAME[d]+'</b><div class="row2" style="margin-top:6px"><button class="btn" data-act="fadday" data-d="'+d+'">+ Training day</button><button class="btn" data-act="frest" data-d="'+d+'">Rest day</button></div></div>';return}
     if(isRest(X)){h+='<div class="card dayc rest" data-dayc="'+d+'"><div class="row2"><b>'+DNAME[d]+' · Rest day</b><span><button class="link" data-act="fadday" data-d="'+d+'">Make training day</button> <button class="link" data-act="fdelday" data-d="'+d+'">Clear</button></span></div></div>';return}
-    h+='<div class="card dayc" data-dayc="'+d+'"><div class="row2"><b>'+DNAME[d]+'</b><span><button class="link" data-act="frest" data-d="'+d+'">Make rest day</button> <button class="link" data-act="fdelday" data-d="'+d+'">Clear</button></span></div>'+inp(X.title,'data-fld="dtitle" data-d="'+d+'" placeholder="Day name (e.g. Heavy bench)"');
+    var dcl=!!(ui.dcol&&ui.dcol[w+"|"+d]);
+    h+='<div class="card dayc'+(dcl?' dcol':'')+'" data-dayc="'+d+'"><div class="row2"><button class="dtog" data-act="dcol" data-d="'+d+'" data-w="'+w+'" aria-expanded="'+(dcl?'false':'true')+'" title="'+(dcl?'Show':'Hide')+' this day"><span class="chv">'+(dcl?'\u25b8':'\u25be')+'</span> <b>'+DNAME[d]+'</b>'+(dcl?' <span class="note">'+esc(X.title||"")+' \u00b7 '+X.exercises.length+' exercise'+(X.exercises.length===1?'':'s')+'</span>':'')+'</button><span><button class="link" data-act="frest" data-d="'+d+'">Make rest day</button> <button class="link" data-act="fdelday" data-d="'+d+'">Clear</button></span></div>'+inp(X.title,'data-fld="dtitle" data-d="'+d+'" placeholder="Day name (e.g. Heavy bench)"');
     var prevC=false;
     X.exercises.forEach(function(ex,ei){
       var p='data-d="'+d+'" data-e="'+ei+'"';
@@ -1478,7 +1486,7 @@ function csv(){
 }
 
 document.addEventListener("click",function(e){
-  var t=e.target.closest("button");if(!t)return;
+  var t=e.target.closest("button")||e.target.closest("h3[data-act]");if(!t)return;
   if(t.dataset.t){ui.tab=t.dataset.t;ui.msg="";render();return}
   if(t.id==="tmr"){lastLog=Date.now();return}
   var a=t.dataset.act;if(!a)return;
@@ -1497,6 +1505,8 @@ document.addEventListener("click",function(e){
         if(m2&&!lkSub(m2)){var s5=ensure(w1,ui.day);s5.swap=s5.swap||{};s5.swap[t.dataset.xid]=nm2;saveSess(w1,ui.day);ok=true}}
       ui.msg2=ok?"Subbed here and in week "+w1+".":"Subbed here. Next week has no matching exercise on this day, or subbing is locked there."}
     render();if(ui.msg2){note(ui.msg2);ui.msg2=""}return}
+  if(a==="xcol"){ui.xc=ui.xc||{};var xk2=t.dataset.xk;if(ui.xc[xk2])delete ui.xc[xk2];else ui.xc[xk2]=1;var sy=window.scrollY;render();window.scrollTo(0,sy);return}
+  if(a==="dcol"){ui.dcol=ui.dcol||{};var dk2=t.dataset.w+"|"+t.dataset.d;if(ui.dcol[dk2])delete ui.dcol[dk2];else ui.dcol[dk2]=1;var sy2=window.scrollY;render();window.scrollTo(0,sy2);return}
   if(a==="skipxo"){ui.skipx=t.dataset.xid;render();return}
   if(a==="skipxc"){var ib=t.parentNode.querySelector("input"),why3=ib?ib.value.trim():"";if(!why3){if(ib)ib.classList.add("bad");return}
     var ex9=null;exs(activeP(),ui.week,ui.day).forEach(function(e){if(e.id===ui.skipx)ex9=e});if(ex9&&!lkSkip(ex9)){var st9=ensure(ui.week,ui.day);ex9.sets.forEach(function(x,i){var kk=setKey(ex9,i);if(!st9.sets[kk])st9.sets[kk]={ex:fullName(ex9),lift:ex9.lift||"",kind:x.k,n:i+1,skip:true,note:why3,at:new Date().toISOString()}});saveSess(ui.week,ui.day)}
