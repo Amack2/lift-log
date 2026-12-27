@@ -217,6 +217,7 @@ textarea.xn2{width:100%;min-height:0;box-sizing:border-box;margin-top:6px;paddin
 .dayc.locked{opacity:.55;position:relative}.lockb{font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px}
 .rtab>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 nav[hidden],nav button[hidden]{display:none!important}
+.exa{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.exb{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;min-height:40px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}.exb:active{background:var(--acc);color:var(--accink)}
 </style>
 <header>
   <h1>Lift Log</h1>
@@ -557,7 +558,7 @@ async function saveProg(id,text){
 // ---------- rendering ----------
 var main=document.getElementById("main");
 // ---- offer to carry a week-1 edit forward to the rest of the block
-var GP=["n","reps","rpe","fixed","lo","hi","pct","drop","kind"],XP=["e1rm","note","bar","mins","dist","zone","hr","eff","lock"],GN={lock:"skip/swap lock",n:"sets",reps:"reps",rpe:"RPE",fixed:"weight",lo:"weight range",hi:"weight range",pct:"% of max",drop:"% off top set",kind:"set type",e1rm:"start 1RM",note:"note",bar:"bar",mins:"minutes",dist:"distance",zone:"zone",hr:"target HR",eff:"effort"};
+var GP=["n","reps","rpe","fixed","lo","hi","pct","drop","kind"],XP=["e1rm","note","bar","mins","dist","zone","hr","eff","lock"],GN={lock:"skip/sub lock",n:"sets",reps:"reps",rpe:"RPE",fixed:"weight",lo:"weight range",hi:"weight range",pct:"% of max",drop:"% off top set",kind:"set type",e1rm:"start 1RM",note:"note",bar:"bar",mins:"minutes",dist:"distance",zone:"zone",hr:"target HR",eff:"effort"};
 function exSnap(ex){var o={x:{},g:(ex.groups||[]).map(function(g){var c={};GP.forEach(function(k){c[k]=g[k]==null?null:g[k]});return c})};XP.forEach(function(k){o.x[k]=ex[k]==null?null:ex[k]});return o}
 function exDiff(a,b){var out=[];if(a.g.length!==b.g.length){out.push({t:"groups",v:JSON.parse(JSON.stringify(b.g)),label:"sets and reps"});}else a.g.forEach(function(g,i){GP.forEach(function(k){if(g[k]!==b.g[i][k])out.push({t:"g",i:i,k:k,v:b.g[i][k],label:GN[k]+(a.g.length>1?" (set "+(i+1)+")":"")})})});
   XP.forEach(function(k){if(a.x[k]!==b.x[k])out.push({t:"x",k:k,v:b.x[k],label:GN[k]})});return out}
@@ -738,7 +739,7 @@ function renderToday(){
     prevSS=ex.type==="cardio"?null:(ex.ss||null);
     if(ex.type==="cardio"){h+=cardioHTML(P,w,d,ex).replace(/<\/section>$/,xnote(w,d,ex)+'</section>');return}
     if(ex.type==="time"){h+='<section class="exl"><div class="exh"><h3>'+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>';for(var ti=0;ti<ex.sets.length;ti++)h+=timedRow(P,w,d,ex,ti);h+=xnote(w,d,ex)+'</section>';return}
-    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+'"><div class="exh"><h3>'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+swapBtn(w,d,ex)+skipExBtn(w,d,ex)+'</div>'+lockNote(ex)+swapBox(w,d,ex)+(ui.skipx===ex.id?'<div class="skip"><input placeholder="Reason for skipping the whole exercise (required)" data-f="why"><button class="go" data-act="skipxc">Skip it</button><button class="link" data-act="skipxx">Cancel</button></div>':"")+warmHTML(P,w,d,ex)+
+    h+='<section class="exl'+(hasVel()?'':' nov')+(ex.ss?' ssx':'')+'"><div class="exh"><h3>'+(ex.ss?'<span class="ssb">'+esc(ex.ss)+ssPos(P,w,d,ex)+'</span> ':'')+esc(dispName(ex))+'</h3>'+(ex.note?'<span class="note">'+esc(ex.note)+'</span>':"")+'</div>'+(swapBtn(w,d,ex)||skipExBtn(w,d,ex)?'<div class="exa">'+swapBtn(w,d,ex)+skipExBtn(w,d,ex)+'</div>':'')+lockNote(ex)+swapBox(w,d,ex)+(ui.skipx===ex.id?'<div class="skip"><input placeholder="Reason for skipping the whole exercise (required)" data-f="why"><button class="go" data-act="skipxc">Skip it</button><button class="link" data-act="skipxx">Cancel</button></div>':"")+warmHTML(P,w,d,ex)+
       '<div class="sh"><span>Target</span><div class="shg"><span>'+(isBw(ex)?"+/\u2212 "+UL():"Weight "+UL())+'</span><span>Reps</span><span>RPE</span>'+(hasVel()?'<span>m/s</span>':'')+'<span></span></div><span></span></div>';
     for(var i=0;i<ex.sets.length;i++)h+=rowHTML(P,w,d,ex,i);
     h+=xnote(w,d,ex)+'</section>';
@@ -1004,7 +1005,7 @@ function weekColHTML(D,w){
       if(isBar(ex))h+=sel([["","Bar: auto ("+barFor({name:ex.name,equip:ex.equip}).n+")"]].concat(BARS().map(function(b){return[b.n,b.n+" ("+b.w+" "+UL()+")"]})),ex.bar||"",'data-fld="ebar" title="Bar used by the plate lines" '+p);
       h+=sel([["","No warm-ups"],["1","Warm-up ramp"]],ex.warm?"1":"",'data-fld="ewarm" title="Show a suggested warm-up ramp (bar, 50%, 70%, 85% of the first working weight) above the working sets. Warm-ups are not counted in volume or PRs." '+p);
       h+=sel([["","No superset"],["A","Superset A"],["B","Superset B"],["C","Superset C"],["D","Superset D"]],ex.ss||"",'data-fld="ess" title="Exercises next to each other with the same letter are shown as one superset: do them back to back." '+p);
-      h+=sel([["","Lifter can skip and swap"],["sub","Lock swapping"],["skip","Lock skipping"],["both","Lock skipping and swapping"]],ex.lock||"",'data-fld="elock" title="Stop the lifter from skipping this exercise or swapping it for another one." '+p);
+      h+=sel([["","Lifter can skip and sub"],["sub","Lock subbing"],["skip","Lock skipping"],["both","Lock skipping and subbing"]],ex.lock||"",'data-fld="elock" title="Stop the lifter from skipping this exercise or subbing it for another one." '+p);
       if(ex.type!=="tm"&&!ex.lift)h+=inp(ex.prog,'data-fld="eprog" step="0.5" '+p+' title="Progression step: the lifter is told to add this much weight next time if all reps were hit at or under the target RPE." placeholder="+ per week ('+UL()+')"',"number");
       h+='</div><div class="grp hd"><span>Weight</span><span>Sets</span><span>Reps</span><span>RPE</span><span>Type</span><span></span></div>';
       ex.groups.forEach(function(g,gi){
@@ -1045,12 +1046,12 @@ function ssPos(P,w,d,ex){var l=exs(P,w,d).filter(function(x){return x.ss===ex.ss
 function lkSub(ex){return ex.lock==="sub"||ex.lock==="both"}
 function lkSkip(ex){return ex.lock==="skip"||ex.lock==="both"}
 function skipExBtn(w,d,ex){if(isFin(w,d)||lkSkip(ex)||ex.type==="cardio")return"";var st=sess(w,d),open=false,left=0;ex.sets.forEach(function(x,i){if(!(st&&st.sets&&st.sets[setKey(ex,i)]))left++});if(!left)return"";
-  return'<button class="link swp" data-act="skipxo" data-xid="'+esc(ex.id)+'" title="Skip every set you have not done yet on this exercise. You give a reason.">Skip exercise</button>'}
-function lockNote(ex){var m=ex.lock==="both"?"Skipping and swapping are locked by your coach":ex.lock==="sub"?"Swapping is locked by your coach":ex.lock==="skip"?"Skipping is locked by your coach":"";return m&&!ui.D?'<div class="note" style="margin:2px 0 4px">'+m+'</div>':""}
-function swapBtn(w,d,ex){if(isFin(w,d)||lkSub(ex))return"";return'<button class="link swp" data-act="swapo" data-xid="'+esc(ex.id)+'" title="Do a different exercise today (machine taken, injury, travelling). Only this session changes, not the program.">'+(swapOf(ex)?'Change swap':'Swap')+'</button>'}
+  return'<button class="exb" data-act="skipxo" data-xid="'+esc(ex.id)+'" title="Skip every set you have not done yet on this exercise. You give a reason.">Skip exercise</button>'}
+function lockNote(ex){var m=ex.lock==="both"?"Skipping and subbing are locked by your coach":ex.lock==="sub"?"Subbing is locked by your coach":ex.lock==="skip"?"Skipping is locked by your coach":"";return m&&!ui.D?'<div class="note" style="margin:2px 0 4px">'+m+'</div>':""}
+function swapBtn(w,d,ex){if(isFin(w,d)||lkSub(ex))return"";return'<button class="exb" data-act="swapo" data-xid="'+esc(ex.id)+'" title="Do a different exercise instead (machine taken, injury, travelling). Only this session changes, not the program. You can also sub it next week.">'+(swapOf(ex)?'Change sub':'Sub exercise')+'</button>'}
 function knownNames(){var seen={};allLogged().forEach(function(x){var n=x.exm||x.ex;if(n)seen[n]=1});return Object.keys(seen).sort()}
 function swapBox(w,d,ex){if(!ui.swapOpen||ui.swapOpen!==ex.id)return"";var st=sess(w,d),cur=st&&st.swap&&st.swap[ex.id]||"";
-  return'<div class="swbx"><input data-sw="1" list="swl" placeholder="Swap for (type a name)" value="'+esc(cur)+'"><datalist id="swl">'+knownNames().map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist><label class="note" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-swnext="1"'+(ui.swNext?' checked':'')+'> Also swap it next week</label><button class="go" data-act="swaps" data-xid="'+esc(ex.id)+'">Swap</button>'+(cur?'<button class="link" data-act="swapx" data-xid="'+esc(ex.id)+'">Undo swap</button>':'')+'<button class="link" data-act="swapc">Cancel</button></div>'}
+  return'<div class="swbx"><input data-sw="1" list="swl" placeholder="Sub in (type an exercise name)" value="'+esc(cur)+'"><datalist id="swl">'+knownNames().map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist><label class="note" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-swnext="1"'+(ui.swNext?' checked':'')+'> Also sub it next week</label><button class="go" data-act="swaps" data-xid="'+esc(ex.id)+'">Sub</button>'+(cur?'<button class="link" data-act="swapx" data-xid="'+esc(ex.id)+'">Undo sub</button>':'')+'<button class="link" data-act="swapc">Cancel</button></div>'}
 function warmList(P,w,d,ex){if(!ex.warm||isBw(ex)||!ex.sets||!ex.sets.length)return null;var top=presc(P,w,ex,ex.sets[0]).wt;if(top==null){var ls=lastSet(ex,0,w,d);top=ls&&ls.x&&!ls.x.skip?+ls.x.wt:null}
   if(!(top>0))return[];var bar=isBar(ex)?barW(ex):0,out=[];
   if(bar>0&&bar<top*0.55)out.push({wt:bar,reps:10});
@@ -1576,7 +1577,7 @@ document.addEventListener("click",function(e){
     if(want&&nm2){var Pn=activeP(),w1=ui.week+1,ok=false;
       if(Pn&&w1<=maxWeek(Pn)&&!isFin(w1,ui.day)){var l2=exs(Pn,w1,ui.day),m2=null;l2.forEach(function(e){if(e.id===t.dataset.xid)m2=e});
         if(m2&&!lkSub(m2)){var s5=ensure(w1,ui.day);s5.swap=s5.swap||{};s5.swap[t.dataset.xid]=nm2;saveSess(w1,ui.day);ok=true}}
-      ui.msg2=ok?"Swapped here and in week "+w1+".":"Swapped here. Next week has no matching exercise on this day, or swapping is locked there."}
+      ui.msg2=ok?"Subbed here and in week "+w1+".":"Subbed here. Next week has no matching exercise on this day, or subbing is locked there."}
     render();if(ui.msg2){note(ui.msg2);ui.msg2=""}return}
   if(a==="skipxo"){ui.skipx=t.dataset.xid;render();return}
   if(a==="skipxc"){var ib=t.parentNode.querySelector("input"),why3=ib?ib.value.trim():"";if(!why3){if(ib)ib.classList.add("bad");return}
